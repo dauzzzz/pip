@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <title>SIM-PIP Sekolah | Sistem Pengelolaan Dana PIP Siswa</title>
+
+  <!-- PWA Manifest via Data URI (Single-File PWA) -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22SIM-PIP%20Sekolah%22%2C%22short_name%22%3A%22SIM-PIP%22%2C%22description%22%3A%22Aplikasi%20Pencatatan%20dan%20Pengelolaan%20Dana%20PIP%20Siswa%20SD%20Lintas%20Tahun%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%23059669%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20512%20512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27110%27%2520fill%3D%27%2523059669%27%2F%253E%253Cpath%2520fill%3D%27%2523ffffff%27%2520d%3D%27M136%20168h240v40H136zm0%2076h240v40H136zm0%2076h156v40H136z%27%2F%253E%253Ccircle%2520cx%3D%27348%27%2520cy%3D%27340%27%2520r%3D%2746%27%2520fill%3D%27%252338BDF8%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS (XLSX) CDN untuk Import & Export Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* Reset & Full-Page Blogger Override */
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #334155;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Wrapper Full-Page menutupi elemen bawaan Blogger tanpa edit XML */
+    #app-root {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(2, 132, 199, 0.08) 0%, transparent 45%),
+        #F8FAFC;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Responsive Sidebar vs Floating Bottom Nav */
+    .desktop-sidebar {
+      display: none;
+    }
+    .mobile-bottom-nav {
+      display: flex;
+    }
+    .main-content-pad {
+      padding-bottom: 5.75rem;
+    }
+    @media (min-width: 768px) {
+      .desktop-sidebar {
+        display: flex;
+      }
+      .mobile-bottom-nav {
+        display: none;
+      }
+      .main-content-pad {
+        padding-bottom: 2rem;
+      }
+    }
+
+    /* Formal Document Styling (Pratinjau Modal & Mode Cetak) */
+    .print-doc {
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.45;
+    }
+    .print-doc table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .print-doc th, .print-doc td {
+      border: 1px solid #1e293b;
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+    .print-doc th {
+      background-color: #f1f5f9 !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Print Area Styling (A4 / F4 Clean Mode) */
+    #print-area {
+      display: none;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #app-root, #toast-container, #modal-root {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+        color: #000000;
+        background: #ffffff;
+      }
+      .no-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+  <style id="dynamic-page-size">@page { size: 215mm 330mm; margin: 14mm 15mm; }</style>
+</head>
+<body>
+
+  <!-- Container Aplikasi Utama (Full Page Fixed) -->
+  <div id="app-root" class="flex flex-col h-full w-full text-slate-700"></div>
+
+  <!-- Container Modal Global -->
+  <div id="modal-root" class="fixed inset-0 z-[1000000] pointer-events-none"></div>
+
+  <!-- Container Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[1000001] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Area Khusus Cetak (Kwitansi / Kartu Kendali / Laporan F4/A4) -->
+  <div id="print-area"></div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // =========================================================================
+    // 1. KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT
+    // =========================================================================
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+    const SUPABASE_URL = "https://othwmmtkvicimfuljmyh.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_a91FTW3eQPC3yeiS1Jz0MA_NPrgeEo8";
+
+    // Inisialisasi Client Supabase hanya saat Mode Produksi (IS_PREVIEW === false)
+    const supabase = !IS_PREVIEW ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // =========================================================================
+    // 2. IMPLEMENTASI PWA SERVICE WORKER DINAMIS (SINGLE FILE)
+    // =========================================================================
+    (function registerDynamicPWA() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        try {
+          const swCode = `
+            const CACHE_NAME = 'sim-pip-v1';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {
+          // Abaikan jika browser membatasi blob SW pada origin tertentu
+        }
+      }
+    })();
+
+    // =========================================================================
+    // 3. STATE APLIKASI & DATA DUMMY MINIMALIS (HANYA AKTIF JIKA IS_PREVIEW=true)
+    // =========================================================================
+    const state = {
+      isLoading: false,
+      userRole: null, // 'admin' | null
+      authUser: null, // objek user Supabase (admin)
+      activeMenu: 'dashboard',
+      mobileDrawerOpen: false,
+
+      // Tab UI state
+      siswaTab: 'Aktif', // 'Aktif' | 'Arsip'
+      siswaSearch: '',
+      siswaKelasFilter: 'ALL',
+      pengeluaranTab: 'ortu', // 'ortu' | 'kolektif' | 'tutup_buku'
+      mutasiSelectedSiswaId: '',
+      laporanFilter: {
+        mode: 'rekap', // 'rekap' | 'transaksi'
+        kelas: 'ALL',
+        tahun_ajaran: 'ALL',
+        tahap_id: 'ALL',
+        status: 'Aktif'
+      },
+
+      // Data Inti (diisi dari memori lokal jika IS_PREVIEW=true, atau 100% dari Supabase jika IS_PREVIEW=false)
+      pengaturan: {
+        id: 1,
+        nama_sekolah: '',
+        npsn: '',
+        alamat: '',
+        tahun_ajaran_aktif: '',
+        nama_kepsek: '',
+        nip_kepsek: '',
+        nama_pengelola: '',
+        nip_pengelola: ''
+      },
+      siswa: [],
+      tahap: [],
+      transaksi: []
+    };
+
+    /**
+     * Memuat data dummy sangat minimalis (maksimal 2 baris per tabel)
+     * HANYA dijalankan ketika IS_PREVIEW === true.
+     */
+    function initPreviewDummyData() {
+      if (!IS_PREVIEW) return;
+      state.pengaturan = {
+        id: 1,
+        nama_sekolah: 'SD Negeri 1 Harapan Bangsa',
+        npsn: '20501234',
+        alamat: 'Jl. Pendidikan No. 10, Kec. Sukamaju',
+        tahun_ajaran_aktif: '2026/2027',
+        nama_kepsek: 'Drs. Hendra Wijaya, M.Pd',
+        nip_kepsek: '197005121998021001',
+        nama_pengelola: 'Siti Aminah, S.Pd',
+        nip_pengelola: '198608142014032002'
+      };
+      state.siswa = [
+        {
+          id: 'prev-s-1',
+          nisn: '0154321001',
+          nama_siswa: 'Ahmad Fauzan',
+          kelas: 5,
+          nama_ortu: 'Budi Santoso',
+          no_rekening_pip: '1234-01-000123-50-1',
+          pin_akses: '123456',
+          status: 'Aktif',
+          created_at: '2026-01-10T08:00:00Z'
+        },
+        {
+          id: 'prev-s-2',
+          nisn: '0144321002',
+          nama_siswa: 'Nabila Putri',
+          kelas: 6,
+          nama_ortu: 'Sri Wahyuni',
+          no_rekening_pip: '1234-01-000456-50-2',
+          pin_akses: '123456',
+          status: 'Aktif',
+          created_at: '2026-01-10T08:05:00Z'
+        }
+      ];
+      state.tahap = [
+        {
+          id: 'prev-t-1',
+          tahun_anggaran: 2026,
+          nama_tahap: 'PIP Tahap 1 - 2026',
+          tanggal_cair: '2026-04-15',
+          keterangan: 'Pencairan SK Nominasi Semester 1'
+        }
+      ];
+      state.transaksi = [
+        {
+          id: 'prev-tr-1',
+          siswa_id: 'prev-s-1',
+          tahap_id: 'prev-t-1',
+          tanggal: '2026-04-16',
+          jenis: 'MASUK',
+          kategori: 'Pencairan PIP',
+          nominal: 450000,
+          keterangan_penggunaan: 'Pencairan PIP Tahap 1 - 2026',
+          penerima_dana: 'Bendahara PIP Sekolah',
+          kelas_saat_transaksi: 5,
+          tahun_ajaran: '2026/2027',
+          created_at: '2026-04-16T09:00:00Z'
+        },
+        {
+          id: 'prev-tr-2',
+          siswa_id: 'prev-s-1',
+          tahap_id: null,
+          tanggal: '2026-05-02',
+          jenis: 'KELUAR',
+          kategori: 'Penarikan Ortu',
+          nominal: 150000,
+          keterangan_penggunaan: 'Pembelian sepatu sekolah dan buku tulis',
+          penerima_dana: 'Budi Santoso',
+          kelas_saat_transaksi: 5,
+          tahun_ajaran: '2026/2027',
+          created_at: '2026-05-02T10:15:00Z'
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 4. UTILITAS FORMAT, VALIDASI, TOAST & CUSTOM MODAL (TANPA alert/confirm)
+    // =========================================================================
+    function formatRupiah(angka) {
+      const num = Number(angka) || 0;
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(num);
+    }
+
+    function formatTanggal(tgl) {
+      if (!tgl) return '-';
+      try {
+        const d = new Date(tgl);
+        return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      } catch {
+        return tgl;
+      }
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function generateUUID() {
+      if (crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    /** Menampilkan notifikasi Toast melayang */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        info: 'bg-sky-600 text-white border-sky-500'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ root: el });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    /** Membuka Modal Custom */
+    function openModal({ title, contentHtml, maxWidth = 'max-w-lg', onMount = null }) {
+      const root = document.getElementById('modal-root');
+      root.className = 'fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm pointer-events-auto';
+      root.innerHTML = `
+        <div class="glass-nav w-full ${maxWidth} rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 bg-white/60">
+            <h3 class="text-base font-bold text-slate-900">${escapeHtml(title)}</h3>
+            <button type="button" id="modal-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div id="modal-body" class="p-5 overflow-y-auto flex-1">${contentHtml}</div>
+        </div>
+      `;
+      lucide.createIcons({ root });
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      root.addEventListener('click', (e) => {
+        if (e.target === root) closeModal();
+      });
+      if (typeof onMount === 'function') onMount(root);
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = '';
+      root.className = 'fixed inset-0 z-[1000000] pointer-events-none';
+    }
+
+    /** Dialog Konfirmasi pengganti confirm() */
+    function openConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', confirmClass = 'bg-emerald-600 hover:bg-emerald-700', onConfirm }) {
+      openModal({
+        title,
+        maxWidth: 'max-w-md',
+        contentHtml: `
+          <p class="text-sm text-slate-600 leading-relaxed mb-5">${message}</p>
+          <div class="flex items-center justify-end gap-2.5">
+            <button type="button" id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+            <button type="button" id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-sm transition ${confirmClass}">${escapeHtml(confirmText)}</button>
+          </div>
+        `,
+        onMount: () => {
+          document.getElementById('confirm-cancel').addEventListener('click', closeModal);
+          document.getElementById('confirm-ok').addEventListener('click', async () => {
+            closeModal();
+            if (onConfirm) await onConfirm();
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. KALKULASI KEUANGAN PIP
+    // =========================================================================
+    function getSiswaSummary(siswaId) {
+      let masuk = 0;
+      let keluar = 0;
+      let trxCount = 0;
+      for (const t of state.transaksi) {
+        if (t.siswa_id === siswaId) {
+          trxCount++;
+          const nom = Number(t.nominal) || 0;
+          if (t.jenis === 'MASUK') masuk += nom;
+          else keluar += nom;
+        }
+      }
+      return { masuk, keluar, saldo: masuk - keluar, trxCount };
+    }
+
+    function getGlobalStats() {
+      const activeIds = new Set(state.siswa.filter(s => s.status === 'Aktif').map(s => s.id));
+      let totalMasuk = 0;
+      let totalBelanja = 0;
+      let totalPenarikanOrtu = 0;
+      let totalTutupBuku = 0;
+      let saldoAktif = 0;
+
+      for (const t of state.transaksi) {
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') {
+          totalMasuk += nom;
+          if (activeIds.has(t.siswa_id)) saldoAktif += nom;
+        } else {
+          if (t.kategori === 'Belanja Sekolah') totalBelanja += nom;
+          else if (t.kategori === 'Tutup Buku') totalTutupBuku += nom;
+          else totalPenarikanOrtu += nom;
+          if (activeIds.has(t.siswa_id)) saldoAktif -= nom;
+        }
+      }
+
+      const totalKeluar = totalBelanja + totalPenarikanOrtu + totalTutupBuku;
+      const totalKasSekolah = totalMasuk - totalKeluar;
+      return { totalMasuk, totalBelanja, totalPenarikanOrtu, totalTutupBuku, totalKeluar, saldoAktif, totalKasSekolah };
+    }
+
+    function getDistinctTahunAjaran() {
+      const set = new Set();
+      if (state.pengaturan.tahun_ajaran_aktif) set.add(state.pengaturan.tahun_ajaran_aktif);
+      state.transaksi.forEach(t => { if (t.tahun_ajaran) set.add(t.tahun_ajaran); });
+      return Array.from(set).sort().reverse();
+    }
+
+    // =========================================================================
+    // 6. DATA LAYER (SUPABASE REAL vs PREVIEW MEMORY)
+    // =========================================================================
+    async function loadAllData() {
+      state.isLoading = true;
+      renderApp();
+
+      try {
+        if (IS_PREVIEW) {
+          if (state.siswa.length === 0 && !state.pengaturan.nama_sekolah) {
+            initPreviewDummyData();
+          }
+          state.isLoading = false;
+          renderApp();
+          return;
+        }
+
+        // Mode Produksi (IS_PREVIEW === false): 100% Query Real ke Supabase
+        const [resPengaturan, resTahap] = await Promise.all([
+          supabase.from('pip_pengaturan').select('*').limit(1).maybeSingle(),
+          supabase.from('pip_tahap').select('*').order('tanggal_cair', { ascending: false })
+        ]);
+
+        if (resPengaturan.error) throw resPengaturan.error;
+        if (resTahap.error) throw resTahap.error;
+
+        if (resPengaturan.data) {
+          state.pengaturan = resPengaturan.data;
+        }
+        state.tahap = resTahap.data || [];
+
+        const [resSiswa, resTrx] = await Promise.all([
+          supabase.from('pip_siswa').select('*').order('kelas', { ascending: true }).order('nama_siswa', { ascending: true }),
+          supabase.from('pip_transaksi').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false })
+        ]);
+        if (resSiswa.error) throw resSiswa.error;
+        if (resTrx.error) throw resTrx.error;
+        state.siswa = resSiswa.data || [];
+        state.transaksi = resTrx.data || [];
+      } catch (err) {
+        console.error('Load Data Error:', err);
+        showToast('Gagal memuat data: ' + (err.message || 'Periksa koneksi Supabase'), 'error');
+      } finally {
+        state.isLoading = false;
+        renderApp();
+      }
+    }
+
+    // --- AUTHENTICATION (KHUSUS ADMIN / PENGELOLA PIP SEKOLAH VIA SUPABASE AUTH) ---
+    async function checkInitialSession() {
+      if (IS_PREVIEW) {
+        initPreviewDummyData();
+        renderApp();
+        return;
+      }
+
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session && session.user) {
+          state.userRole = 'admin';
+          state.authUser = session.user;
+          state.activeMenu = 'dashboard';
+          await loadAllData();
+          return;
+        }
+      } catch (err) {
+        console.error('Session check error:', err);
+      }
+      renderApp();
+    }
+
+    async function handleLoginAdmin(email, password) {
+      if (!email || !password) {
+        showToast('Email dan kata sandi wajib diisi.', 'warning');
+        return;
+      }
+      state.isLoading = true;
+      renderApp();
+      try {
+        if (IS_PREVIEW) {
+          state.userRole = 'admin';
+          state.authUser = { email };
+          state.activeMenu = 'dashboard';
+          showToast('Berhasil masuk sebagai Admin (Mode Preview).', 'success');
+          await loadAllData();
+          return;
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        state.userRole = 'admin';
+        state.authUser = data.user;
+        state.activeMenu = 'dashboard';
+        showToast('Selamat datang, Admin Pengelola PIP.', 'success');
+        await loadAllData();
+      } catch (err) {
+        state.isLoading = false;
+        renderApp();
+        showToast('Login Admin gagal: ' + (err.message || 'Email atau password salah'), 'error');
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        if (!IS_PREVIEW && state.userRole === 'admin') {
+          await supabase.auth.signOut();
+        }
+        state.userRole = null;
+        state.authUser = null;
+        state.activeMenu = 'dashboard';
+        state.mobileDrawerOpen = false;
+        showToast('Anda telah keluar dari aplikasi.', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Gagal keluar: ' + err.message, 'error');
+      }
+    }
+
+    // --- CRUD OPERATIONS ---
+    async function saveSiswa(payload, editId = null) {
+      try {
+        if (IS_PREVIEW) {
+          if (editId) {
+            const idx = state.siswa.findIndex(s => s.id === editId);
+            if (idx > -1) state.siswa[idx] = { ...state.siswa[idx], ...payload };
+          } else {
+            if (state.siswa.some(s => s.nisn === payload.nisn)) {
+              throw new Error('NISN sudah terdaftar.');
+            }
+            state.siswa.push({ id: generateUUID(), ...payload, created_at: new Date().toISOString() });
+          }
+          showToast(editId ? 'Data siswa diperbarui.' : 'Siswa baru berhasil ditambahkan.', 'success');
+          renderApp();
+          return true;
+        }
+
+        if (editId) {
+          const { error } = await supabase.from('pip_siswa').update(payload).eq('id', editId);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('pip_siswa').insert([payload]);
+          if (error) throw error;
+        }
+        showToast(editId ? 'Data siswa diperbarui.' : 'Siswa baru berhasil ditambahkan.', 'success');
+        await loadAllData();
+        return true;
+      } catch (err) {
+        showToast('Gagal menyimpan siswa: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function deleteSiswa(siswaId) {
+      const summary = getSiswaSummary(siswaId);
+      if (summary.trxCount > 0) {
+        showToast('Penghapusan diblokir! Siswa ini sudah memiliki riwayat transaksi PIP. Ubah statusnya menjadi Lulus/Pindah.', 'warning');
+        return;
+      }
+      try {
+        if (IS_PREVIEW) {
+          state.siswa = state.siswa.filter(s => s.id !== siswaId);
+          showToast('Data siswa berhasil dihapus.', 'success');
+          renderApp();
+          return;
+        }
+        const { error } = await supabase.from('pip_siswa').delete().eq('id', siswaId);
+        if (error) throw error;
+        showToast('Data siswa berhasil dihapus.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Tidak dapat menghapus siswa: ' + err.message, 'error');
+      }
+    }
+
+    async function executeNaikKelasMassal() {
+      const aktifSiswa = state.siswa.filter(s => s.status === 'Aktif');
+      if (aktifSiswa.length === 0) {
+        showToast('Tidak ada siswa berstatus Aktif untuk dinaikkan kelas.', 'warning');
+        return;
+      }
+      try {
+        if (IS_PREVIEW) {
+          state.siswa = state.siswa.map(s => {
+            if (s.status !== 'Aktif') return s;
+            if (Number(s.kelas) >= 6) return { ...s, status: 'Lulus' };
+            return { ...s, kelas: Number(s.kelas) + 1 };
+          });
+          showToast('Naik kelas massal berhasil diproses.', 'success');
+          renderApp();
+          return;
+        }
+
+        const kelas6Ids = aktifSiswa.filter(s => Number(s.kelas) >= 6).map(s => s.id);
+        if (kelas6Ids.length > 0) {
+          const { error } = await supabase.from('pip_siswa').update({ status: 'Lulus' }).in('id', kelas6Ids);
+          if (error) throw error;
+        }
+        for (let k = 5; k >= 1; k--) {
+          const ids = aktifSiswa.filter(s => Number(s.kelas) === k).map(s => s.id);
+          if (ids.length > 0) {
+            const { error } = await supabase.from('pip_siswa').update({ kelas: k + 1 }).in('id', ids);
+            if (error) throw error;
+          }
+        }
+        showToast('Kenaikan kelas & kelulusan kelas 6 berhasil diproses.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal naik kelas massal: ' + err.message, 'error');
+      }
+    }
+
+    async function saveTahap(payload) {
+      try {
+        if (IS_PREVIEW) {
+          state.tahap.unshift({ id: generateUUID(), ...payload, created_at: new Date().toISOString() });
+          showToast('Gelombang pencairan PIP ditambahkan.', 'success');
+          renderApp();
+          return true;
+        }
+        const { error } = await supabase.from('pip_tahap').insert([payload]);
+        if (error) throw error;
+        showToast('Gelombang pencairan PIP ditambahkan.', 'success');
+        await loadAllData();
+        return true;
+      } catch (err) {
+        showToast('Gagal menyimpan tahap: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function deleteTahap(tahapId) {
+      const used = state.transaksi.some(t => t.tahap_id === tahapId);
+      if (used) {
+        showToast('Tahap tidak dapat dihapus karena sudah dipakai dalam transaksi pencairan.', 'warning');
+        return;
+      }
+      try {
+        if (IS_PREVIEW) {
+          state.tahap = state.tahap.filter(t => t.id !== tahapId);
+          showToast('Tahap berhasil dihapus.', 'success');
+          renderApp();
+          return;
+        }
+        const { error } = await supabase.from('pip_tahap').delete().eq('id', tahapId);
+        if (error) throw error;
+        showToast('Tahap berhasil dihapus.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal menghapus tahap: ' + err.message, 'error');
+      }
+    }
+
+    async function insertTransaksiBulk(records) {
+      if (!records || records.length === 0) return false;
+      try {
+        if (IS_PREVIEW) {
+          const withIds = records.map(r => ({ id: generateUUID(), ...r, created_at: new Date().toISOString() }));
+          state.transaksi = [...withIds, ...state.transaksi];
+          showToast(`${records.length} transaksi berhasil dicatat.`, 'success');
+          renderApp();
+          return withIds;
+        }
+        const { data, error } = await supabase.from('pip_transaksi').insert(records).select();
+        if (error) throw error;
+        showToast(`${records.length} transaksi berhasil dicatat ke database.`, 'success');
+        await loadAllData();
+        return data;
+      } catch (err) {
+        showToast('Gagal mencatat transaksi: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function deleteTransaksi(trxId) {
+      try {
+        if (IS_PREVIEW) {
+          state.transaksi = state.transaksi.filter(t => t.id !== trxId);
+          showToast('Transaksi berhasil dihapus.', 'success');
+          renderApp();
+          return;
+        }
+        const { error } = await supabase.from('pip_transaksi').delete().eq('id', trxId);
+        if (error) throw error;
+        showToast('Transaksi berhasil dihapus.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal menghapus transaksi: ' + err.message, 'error');
+      }
+    }
+
+    async function savePengaturan(payload) {
+      try {
+        if (IS_PREVIEW) {
+          state.pengaturan = { ...state.pengaturan, ...payload };
+          showToast('Pengaturan sekolah berhasil disimpan.', 'success');
+          renderApp();
+          return;
+        }
+        const record = { id: state.pengaturan.id || 1, ...payload, updated_at: new Date().toISOString() };
+        const { error } = await supabase.from('pip_pengaturan').upsert([record], { onConflict: 'id' });
+        if (error) throw error;
+        showToast('Pengaturan sekolah berhasil disimpan ke database.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 7. IMPORT / EXPORT EXCEL (SHEETJS) & BACKUP / RESTORE JSON
+    // =========================================================================
+
+    /** Mengunduh template Excel untuk import data siswa penerima PIP */
+    function downloadTemplateExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat. Periksa koneksi internet.', 'error');
+          return;
+        }
+        const sampleRows = [
+          {
+            NISN: '0154321099',
+            'Nama Siswa': 'Contoh Nama Siswa',
+            Kelas: 4,
+            'Nama Orang Tua': 'Nama Orang Tua/Wali',
+            'No Rekening PIP': '1234-01-000999-50-1',
+            Status: 'Aktif'
+          }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sampleRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa_PIP');
+        XLSX.writeFile(wb, 'Template_Import_Siswa_PIP.xlsx');
+        showToast('Template Excel berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast('Gagal membuat template Excel: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengekspor seluruh data siswa beserta ringkasan saldo ke Excel */
+    function exportSiswaExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat.', 'error');
+          return;
+        }
+        if (state.siswa.length === 0) {
+          showToast('Belum ada data siswa untuk diekspor.', 'warning');
+          return;
+        }
+        const rows = state.siswa.map((s, idx) => {
+          const sum = getSiswaSummary(s.id);
+          return {
+            No: idx + 1,
+            NISN: s.nisn || '',
+            'Nama Siswa': s.nama_siswa || '',
+            Kelas: s.kelas,
+            Status: s.status || 'Aktif',
+            'Nama Orang Tua': s.nama_ortu || '',
+            'No Rekening PIP': s.no_rekening_pip || '',
+            'Total Masuk (Rp)': sum.masuk,
+            'Total Keluar (Rp)': sum.keluar,
+            'Sisa Saldo (Rp)': sum.saldo
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Data_Siswa_PIP');
+        XLSX.writeFile(wb, `Data_Siswa_PIP_${todayISO()}.xlsx`);
+        showToast('Data siswa berhasil diekspor ke Excel.', 'success');
+      } catch (err) {
+        showToast('Gagal mengekspor data siswa: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengimpor daftar siswa penerima PIP dari file Excel (.xlsx/.xls/.csv) */
+    async function handleImportExcel(file) {
+      if (!file) return;
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat.', 'error');
+          return;
+        }
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        if (!rawRows || rawRows.length === 0) {
+          showToast('File Excel kosong atau format kolom tidak sesuai.', 'warning');
+          return;
+        }
+
+        const parsed = [];
+        for (const r of rawRows) {
+          const nisn = String(r.NISN ?? r.nisn ?? '').trim();
+          const nama = String(r['Nama Siswa'] ?? r.nama_siswa ?? r.Nama ?? '').trim();
+          const kelasRaw = parseInt(r.Kelas ?? r.kelas ?? 1, 10);
+          const kelas = (kelasRaw >= 1 && kelasRaw <= 6) ? kelasRaw : 1;
+          const ortu = String(r['Nama Orang Tua'] ?? r.nama_ortu ?? r['Orang Tua'] ?? '').trim();
+          const rek = String(r['No Rekening PIP'] ?? r.no_rekening_pip ?? r.Rekening ?? '').trim();
+          const statusRaw = String(r.Status ?? r.status ?? 'Aktif').trim();
+          const status = ['Aktif', 'Lulus', 'Pindah'].includes(statusRaw) ? statusRaw : 'Aktif';
+
+          if (nisn && nama) {
+            parsed.push({
+              nisn,
+              nama_siswa: nama,
+              kelas,
+              nama_ortu: ortu,
+              no_rekening_pip: rek,
+              pin_akses: '123456',
+              status
+            });
+          }
+        }
+
+        if (parsed.length === 0) {
+          showToast('Tidak ada baris valid (wajib memiliki kolom NISN dan Nama Siswa).', 'warning');
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          let added = 0;
+          let updated = 0;
+          for (const item of parsed) {
+            const idx = state.siswa.findIndex(s => s.nisn === item.nisn);
+            if (idx > -1) {
+              state.siswa[idx] = { ...state.siswa[idx], ...item };
+              updated++;
+            } else {
+              state.siswa.push({ id: generateUUID(), ...item, created_at: new Date().toISOString() });
+              added++;
+            }
+          }
+          showToast(`Import selesai: ${added} siswa baru, ${updated} diperbarui.`, 'success');
+          renderApp();
+          return;
+        }
+
+        const { error } = await supabase.from('pip_siswa').upsert(parsed, { onConflict: 'nisn' });
+        if (error) throw error;
+        showToast(`${parsed.length} data siswa berhasil diimpor ke database.`, 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal mengimpor Excel: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengunduh seluruh data aplikasi (Pengaturan, Siswa, Tahap, Transaksi) sebagai JSON */
+    function exportBackupJSON() {
+      try {
+        const backupObj = {
+          app: 'SIM-PIP Sekolah',
+          version: '1.0',
+          exported_at: new Date().toISOString(),
+          pengaturan: state.pengaturan,
+          siswa: state.siswa,
+          tahap: state.tahap,
+          transaksi: state.transaksi
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Backup_SIM_PIP_${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('File backup JSON berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast('Gagal membuat backup JSON: ' + err.message, 'error');
+      }
+    }
+
+    /** Memulihkan seluruh data aplikasi dari file backup JSON */
+    async function handleRestoreJSON(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || !Array.isArray(data.siswa) || !Array.isArray(data.tahap) || !Array.isArray(data.transaksi)) {
+          showToast('Format file backup JSON tidak valid.', 'error');
+          return;
+        }
+
+        openConfirmModal({
+          title: 'Konfirmasi Restore Data Backup',
+          message: `File berisi <b>${data.siswa.length} siswa</b>, <b>${data.tahap.length} tahap</b>, dan <b>${data.transaksi.length} transaksi</b>. Data dengan ID sama akan diperbarui dan data baru akan ditambahkan. Lanjutkan?`,
+          confirmText: 'Ya, Restore Sekarang',
+          confirmClass: 'bg-amber-600 hover:bg-amber-700',
+          onConfirm: async () => {
+            try {
+              if (IS_PREVIEW) {
+                if (data.pengaturan) state.pengaturan = data.pengaturan;
+                state.siswa = data.siswa;
+                state.tahap = data.tahap;
+                state.transaksi = data.transaksi;
+                showToast('Data berhasil dipulihkan ke memori lokal (Mode Preview).', 'success');
+                renderApp();
+                return;
+              }
+
+              if (data.pengaturan) {
+                const { error: eSet } = await supabase.from('pip_pengaturan').upsert([data.pengaturan], { onConflict: 'id' });
+                if (eSet) throw eSet;
+              }
+              if (data.siswa.length > 0) {
+                const { error: eSiswa } = await supabase.from('pip_siswa').upsert(data.siswa, { onConflict: 'id' });
+                if (eSiswa) throw eSiswa;
+              }
+              if (data.tahap.length > 0) {
+                const { error: eTahap } = await supabase.from('pip_tahap').upsert(data.tahap, { onConflict: 'id' });
+                if (eTahap) throw eTahap;
+              }
+              if (data.transaksi.length > 0) {
+                const { error: eTrx } = await supabase.from('pip_transaksi').upsert(data.transaksi, { onConflict: 'id' });
+                if (eTrx) throw eTrx;
+              }
+
+              showToast('Seluruh data backup berhasil dipulihkan ke Supabase.', 'success');
+              await loadAllData();
+            } catch (err) {
+              showToast('Gagal restore data: ' + err.message, 'error');
+            }
+          }
+        });
+      } catch (err) {
+        showToast('File JSON tidak dapat dibaca: ' + err.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 8. FILTER LAPORAN, EXPORT LAPORAN & CETAK (F4/A4 CLEAN PRINT)
+    // =========================================================================
+
+    function getFilteredLaporanSiswa() {
+      const f = state.laporanFilter;
+      return state.siswa.filter(s => {
+        if (f.status !== 'ALL' && s.status !== f.status) return false;
+        if (f.kelas !== 'ALL' && String(s.kelas) !== String(f.kelas)) return false;
+        return true;
+      });
+    }
+
+    function getFilteredSiswaSum(siswaId) {
+      const f = state.laporanFilter;
+      let masuk = 0;
+      let keluar = 0;
+      for (const t of state.transaksi) {
+        if (t.siswa_id !== siswaId) continue;
+        if (f.tahun_ajaran !== 'ALL' && t.tahun_ajaran !== f.tahun_ajaran) continue;
+        if (f.tahap_id !== 'ALL' && t.tahap_id !== f.tahap_id) continue;
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') masuk += nom;
+        else keluar += nom;
+      }
+      return { masuk, keluar, saldo: masuk - keluar };
+    }
+
+    function getFilteredLaporanTrx() {
+      const f = state.laporanFilter;
+      const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+      return state.transaksi.filter(t => {
+        const s = siswaMap.get(t.siswa_id);
+        if (f.status !== 'ALL' && (!s || s.status !== f.status)) return false;
+        if (f.kelas !== 'ALL' && String(t.kelas_saat_transaksi || s?.kelas || '') !== String(f.kelas)) return false;
+        if (f.tahun_ajaran !== 'ALL' && t.tahun_ajaran !== f.tahun_ajaran) return false;
+        if (f.tahap_id !== 'ALL' && t.tahap_id !== f.tahap_id) return false;
+        return true;
+      }).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal) || new Date(b.created_at) - new Date(a.created_at));
+    }
+
+    /** Mengekspor laporan yang sedang difilter (Rekap Saldo / Jurnal Mutasi) ke Excel */
+    function exportLaporanExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat.', 'error');
+          return;
+        }
+        const f = state.laporanFilter;
+        const wb = XLSX.utils.book_new();
+        if (f.mode === 'rekap') {
+          const list = getFilteredLaporanSiswa();
+          if (list.length === 0) {
+            showToast('Tidak ada data rekap untuk diekspor.', 'warning');
+            return;
+          }
+          const rows = list.map((s, idx) => {
+            const sum = getFilteredSiswaSum(s.id);
+            return {
+              No: idx + 1,
+              NISN: s.nisn,
+              'Nama Siswa': s.nama_siswa,
+              Kelas: s.kelas,
+              Status: s.status,
+              'Total Masuk (Rp)': sum.masuk,
+              'Total Keluar (Rp)': sum.keluar,
+              'Sisa Saldo (Rp)': sum.saldo
+            };
+          });
+          const ws = XLSX.utils.json_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Saldo_PIP');
+          XLSX.writeFile(wb, `Laporan_Rekap_PIP_${todayISO()}.xlsx`);
+        } else {
+          const list = getFilteredLaporanTrx();
+          if (list.length === 0) {
+            showToast('Tidak ada data transaksi untuk diekspor.', 'warning');
+            return;
+          }
+          const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+          const rows = list.map((t, idx) => {
+            const s = siswaMap.get(t.siswa_id) || {};
+            return {
+              No: idx + 1,
+              Tanggal: t.tanggal,
+              NISN: s.nisn || '-',
+              'Nama Siswa': s.nama_siswa || '-',
+              Kelas: t.kelas_saat_transaksi || s.kelas || '-',
+              'Tahun Ajaran': t.tahun_ajaran || '-',
+              Kategori: t.kategori,
+              Keterangan: t.keterangan_penggunaan || '-',
+              Penerima: t.penerima_dana || '-',
+              'Masuk (Rp)': t.jenis === 'MASUK' ? Number(t.nominal) : 0,
+              'Keluar (Rp)': t.jenis === 'KELUAR' ? Number(t.nominal) : 0
+            };
+          });
+          const ws = XLSX.utils.json_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, 'Jurnal_Mutasi_PIP');
+          XLSX.writeFile(wb, `Jurnal_Mutasi_PIP_${todayISO()}.xlsx`);
+        }
+        showToast('Laporan berhasil diekspor ke Excel.', 'success');
+      } catch (err) {
+        showToast('Gagal mengekspor laporan: ' + err.message, 'error');
+      }
+    }
+
+    /** Kop Surat Dinamis untuk Dokumen Cetak */
+    function buildPrintHeader(title, subtitle = '') {
+      const p = state.pengaturan;
+      return `
+        <div style="text-align:center; border-bottom:2.5px double #0f172a; padding-bottom:10px; margin-bottom:14px;">
+          <div style="font-size:16px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;">${escapeHtml(p.nama_sekolah || 'SEKOLAH DASAR')}</div>
+          <div style="font-size:11px; color:#334155; margin-top:2px;">
+            ${p.npsn ? `NPSN: ${escapeHtml(p.npsn)} • ` : ''}${escapeHtml(p.alamat || '')}
+          </div>
+          <div style="font-size:13px; font-weight:800; margin-top:10px; text-transform:uppercase;">${escapeHtml(title)}</div>
+          ${subtitle ? `<div style="font-size:11px; color:#475569; margin-top:2px;">${escapeHtml(subtitle)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    /** Blok Tanda Tangan Dinamis (Kepala Sekolah & Pengelola PIP) */
+    function buildPrintSignatures() {
+      const p = state.pengaturan;
+      return `
+        <div class="no-break" style="display:flex; justify-content:space-between; margin-top:28px; font-size:11px;">
+          <div style="width:42%; text-align:center;">
+            <div>Mengetahui,</div>
+            <div>Kepala Sekolah</div>
+            <div style="height:58px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.nama_kepsek || '........................................')}</div>
+            <div>NIP. ${escapeHtml(p.nip_kepsek || '................................')}</div>
+          </div>
+          <div style="width:42%; text-align:center;">
+            <div>Dicetak: ${formatTanggal(todayISO())}</div>
+            <div>Pengelola / Bendahara PIP</div>
+            <div style="height:58px;"></div>
+            <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.nama_pengelola || '........................................')}</div>
+            <div>NIP. ${escapeHtml(p.nip_pengelola || '................................')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Membuka Modal Pratinjau Cetak (F4/A4) + Opsi Cetak Langsung & Unduh File Cetak (.HTML) */
+    function triggerPrint(htmlContent, docTitle = 'Dokumen_PIP') {
+      const area = document.getElementById('print-area');
+      const wrappedHtml = `<div class="print-doc">${htmlContent}</div>`;
+      area.innerHTML = wrappedHtml;
+
+      const safeTitle = String(docTitle || 'Dokumen_PIP').replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_');
+
+      const buildStandaloneHtml = (paperSize) => {
+        const pageCss = paperSize === 'A4'
+          ? '@page { size: A4 portrait; margin: 14mm 15mm; }'
+          : '@page { size: 215mm 330mm; margin: 14mm 15mm; }';
+        return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    ${pageCss}
+    body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 16px; line-height: 1.45; }
+    .toolbar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
+    .btn-cetak { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .print-doc table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .print-doc th, .print-doc td { border: 1px solid #1e293b; padding: 6px 8px; vertical-align: top; }
+    .print-doc th { background-color: #f1f5f9 !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-break { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      body { padding: 0; }
+      .toolbar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn-cetak" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+  ${wrappedHtml}
+</body>
+</html>`;
+      };
+
+      openModal({
+        title: `Pratinjau Cetak — ${docTitle.replace(/_/g, ' ')}`,
+        maxWidth: 'max-w-4xl',
+        contentHtml: `
+          <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4 pb-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <label for="print-paper-size" class="text-xs font-bold text-slate-600">Ukuran Kertas:</label>
+              <select id="print-paper-size" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700">
+                <option value="F4" selected>F4 / Folio (215 × 330 mm)</option>
+                <option value="A4">A4 (210 × 297 mm)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-download-print-html" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> Unduh File Cetak (.HTML)
+              </button>
+              <button type="button" id="btn-exec-print" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Simpan PDF
+              </button>
+            </div>
+          </div>
+          <div class="bg-slate-100/90 p-3 sm:p-5 rounded-2xl border border-slate-200 overflow-x-auto">
+            <div class="bg-white shadow-md rounded-xl p-5 sm:p-7 min-w-[600px] mx-auto">
+              ${wrappedHtml}
+            </div>
+          </div>
+        `,
+        onMount: () => {
+          const paperSelect = document.getElementById('print-paper-size');
+          const applyPaperSize = () => {
+            const styleEl = document.getElementById('dynamic-page-size');
+            if (!styleEl) return;
+            styleEl.textContent = paperSelect.value === 'A4'
+              ? '@page { size: A4 portrait; margin: 14mm 15mm; }'
+              : '@page { size: 215mm 330mm; margin: 14mm 15mm; }';
+          };
+          paperSelect.addEventListener('change', applyPaperSize);
+          applyPaperSize();
+
+          document.getElementById('btn-exec-print').addEventListener('click', () => {
+            applyPaperSize();
+            const start = Date.now();
+            try {
+              window.print();
+            } catch (err) {
+              console.warn('Print error:', err);
+            }
+            // Deteksi jika iframe Preview memblokir dialog window.print() secara diam-diam
+            setTimeout(() => {
+              if (Date.now() - start < 80) {
+                showToast('Dialog cetak diblokir oleh mode pratinjau. Klik "Unduh File Cetak (.HTML)" untuk mencetak di browser Anda, atau cetak langsung setelah deploy.', 'info');
+              }
+            }, 30);
+          });
+
+          document.getElementById('btn-download-print-html').addEventListener('click', () => {
+            try {
+              const fullHtml = buildStandaloneHtml(paperSelect.value);
+              const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `${safeTitle}_${todayISO()}.html`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+              showToast('File cetak berhasil diunduh. Buka file tersebut lalu klik "Cetak / Simpan PDF".', 'success');
+            } catch (err) {
+              showToast('Gagal mengunduh file cetak: ' + err.message, 'error');
+            }
+          });
+        }
+      });
+    }
+
+    /** Mencetak Kwitansi Bukti Penarikan / Serah Terima Dana PIP */
+    function printKwitansi(trxId) {
+      const trx = state.transaksi.find(t => t.id === trxId);
+      if (!trx) {
+        showToast('Data transaksi tidak ditemukan.', 'error');
+        return;
+      }
+      const siswa = state.siswa.find(s => s.id === trx.siswa_id) || {};
+      const sum = getSiswaSummary(trx.siswa_id);
+      const p = state.pengaturan;
+
+      const html = `
+        <div style="border:1.5px solid #0f172a; padding:18px; border-radius:6px;">
+          ${buildPrintHeader('KWITANSI BUKTI PENARIKAN / SERAH TERIMA DANA PIP', `Tahun Ajaran ${p.tahun_ajaran_aktif || trx.tahun_ajaran || '-'}`)}
+          <table style="margin-bottom:14px;">
+            <tbody>
+              <tr><td style="width:32%; font-weight:600; background:#f8fafc;">Tanggal Transaksi</td><td>${formatTanggal(trx.tanggal)}</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Nama Siswa / NISN</td><td><b>${escapeHtml(siswa.nama_siswa || '-')}</b> (NISN: ${escapeHtml(siswa.nisn || '-')})</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Kelas / Status</td><td>Kelas ${trx.kelas_saat_transaksi || siswa.kelas || '-'} • ${escapeHtml(siswa.status || '-')}</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Kategori Pengeluaran</td><td>${escapeHtml(trx.kategori)}</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Nominal Diterima</td><td style="font-size:14px; font-weight:800;">${formatRupiah(trx.nominal)}</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Tujuan Penggunaan</td><td>${escapeHtml(trx.keterangan_penggunaan || '-')}</td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Nama Penerima Dana</td><td><b>${escapeHtml(trx.penerima_dana || siswa.nama_ortu || '-')}</b></td></tr>
+              <tr><td style="font-weight:600; background:#f8fafc;">Sisa Saldo PIP Saat Ini</td><td><b>${formatRupiah(sum.saldo)}</b></td></tr>
+            </tbody>
+          </table>
+          <div class="no-break" style="display:flex; justify-content:space-between; margin-top:24px; font-size:11px;">
+            <div style="width:44%; text-align:center;">
+              <div>Yang Menyerahkan,</div>
+              <div>Pengelola / Bendahara PIP</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(p.nama_pengelola || '........................................')}</div>
+              <div>NIP. ${escapeHtml(p.nip_pengelola || '................................')}</div>
+            </div>
+            <div style="width:44%; text-align:center;">
+              <div>${formatTanggal(trx.tanggal)}</div>
+              <div>Yang Menerima (Orang Tua / Wali),</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(trx.penerima_dana || siswa.nama_ortu || '........................................')}</div>
+              <div>Orang Tua / Wali Siswa</div>
+            </div>
+          </div>
+        </div>
+      `;
+      triggerPrint(html, `Kwitansi_PIP_${siswa.nama_siswa || 'Siswa'}`);
+    }
+
+    /** Mencetak Kartu Kendali / Buku Mutasi PIP Per Siswa (F4/A4) */
+    function printKartuKendali(siswaId) {
+      const siswa = state.siswa.find(s => s.id === siswaId);
+      if (!siswa) {
+        showToast('Pilih siswa terlebih dahulu.', 'warning');
+        return;
+      }
+      const list = state.transaksi
+        .filter(t => t.siswa_id === siswa.id)
+        .sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal) || new Date(a.created_at) - new Date(b.created_at));
+
+      let running = 0;
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      const rowsHtml = list.map((t, idx) => {
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') { running += nom; totalMasuk += nom; }
+        else { running -= nom; totalKeluar += nom; }
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td>${formatTanggal(t.tanggal)}</td>
+            <td style="text-align:center;">Kls ${t.kelas_saat_transaksi || '-'}<br/><span style="font-size:9px; color:#475569;">${escapeHtml(t.tahun_ajaran || '')}</span></td>
+            <td><b>${escapeHtml(t.kategori)}</b><br/>${escapeHtml(t.keterangan_penggunaan || '-')}</td>
+            <td>${escapeHtml(t.penerima_dana || '-')}</td>
+            <td style="text-align:right;">${t.jenis === 'MASUK' ? formatRupiah(nom) : '-'}</td>
+            <td style="text-align:right;">${t.jenis === 'KELUAR' ? formatRupiah(nom) : '-'}</td>
+            <td style="text-align:right; font-weight:700;">${formatRupiah(running)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const html = `
+        ${buildPrintHeader('KARTU KENDALI / BUKU MUTASI DANA PIP SISWA', 'Riwayat Akumulasi Penerimaan & Penggunaan Dana Lintas Tahun')}
+        <table style="margin-bottom:12px;">
+          <tbody>
+            <tr>
+              <td style="width:18%; font-weight:600; background:#f8fafc;">Nama Siswa</td>
+              <td style="width:32%;"><b>${escapeHtml(siswa.nama_siswa)}</b></td>
+              <td style="width:18%; font-weight:600; background:#f8fafc;">Kelas / Status</td>
+              <td style="width:32%;">Kelas ${siswa.kelas} (${escapeHtml(siswa.status)})</td>
+            </tr>
+            <tr>
+              <td style="font-weight:600; background:#f8fafc;">NISN</td>
+              <td>${escapeHtml(siswa.nisn)}</td>
+              <td style="font-weight:600; background:#f8fafc;">Orang Tua / Wali</td>
+              <td>${escapeHtml(siswa.nama_ortu || '-')}</td>
+            </tr>
+            <tr>
+              <td style="font-weight:600; background:#f8fafc;">No. Rekening PIP</td>
+              <td>${escapeHtml(siswa.no_rekening_pip || '-')}</td>
+              <td style="font-weight:600; background:#f8fafc;">Sisa Saldo Akhir</td>
+              <td><b>${formatRupiah(running)}</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px;">No</th>
+              <th style="width:74px;">Tanggal</th>
+              <th style="width:62px;">Kelas / TA</th>
+              <th>Kategori & Keterangan Penggunaan</th>
+              <th style="width:95px;">Penerima</th>
+              <th style="width:82px; text-align:right;">Masuk</th>
+              <th style="width:82px; text-align:right;">Keluar</th>
+              <th style="width:86px; text-align:right;">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml || '<tr><td colspan="8" style="text-align:center; padding:12px;">Belum ada riwayat mutasi.</td></tr>'}
+            <tr style="font-weight:700; background:#f1f5f9;">
+              <td colspan="5" style="text-align:right;">TOTAL MUTASI</td>
+              <td style="text-align:right;">${formatRupiah(totalMasuk)}</td>
+              <td style="text-align:right;">${formatRupiah(totalKeluar)}</td>
+              <td style="text-align:right;">${formatRupiah(running)}</td>
+            </tr>
+          </tbody>
+        </table>
+        ${buildPrintSignatures()}
+      `;
+      triggerPrint(html, `Kartu_Kendali_PIP_${siswa.nama_siswa}`);
+    }
+
+    /** Mencetak Laporan Rekapitulasi / Jurnal Mutasi (F4/A4) */
+    function printLaporan() {
+      const f = state.laporanFilter;
+      const filterDesc = `Status: ${f.status === 'ALL' ? 'Semua' : f.status} | Kelas: ${f.kelas === 'ALL' ? 'Semua' : 'Kelas ' + f.kelas} | TA: ${f.tahun_ajaran === 'ALL' ? 'Semua' : f.tahun_ajaran}`;
+
+      if (f.mode === 'rekap') {
+        const list = getFilteredLaporanSiswa();
+        let totMasuk = 0, totKeluar = 0, totSaldo = 0;
+        const rowsHtml = list.map((s, idx) => {
+          const sum = getFilteredSiswaSum(s.id);
+          totMasuk += sum.masuk;
+          totKeluar += sum.keluar;
+          totSaldo += sum.saldo;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${escapeHtml(s.nisn)}</td>
+              <td><b>${escapeHtml(s.nama_siswa)}</b></td>
+              <td style="text-align:center;">${s.kelas}</td>
+              <td style="text-align:center;">${escapeHtml(s.status)}</td>
+              <td style="text-align:right;">${formatRupiah(sum.masuk)}</td>
+              <td style="text-align:right;">${formatRupiah(sum.keluar)}</td>
+              <td style="text-align:right; font-weight:700;">${formatRupiah(sum.saldo)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const html = `
+          ${buildPrintHeader('LAPORAN REKAPITULASI SALDO DANA PIP SISWA', filterDesc)}
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px;">No</th>
+                <th style="width:88px;">NISN</th>
+                <th>Nama Siswa</th>
+                <th style="width:36px;">Kls</th>
+                <th style="width:55px;">Status</th>
+                <th style="width:92px; text-align:right;">Total Masuk</th>
+                <th style="width:92px; text-align:right;">Total Keluar</th>
+                <th style="width:95px; text-align:right;">Sisa Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="8" style="text-align:center; padding:12px;">Tidak ada data sesuai filter.</td></tr>'}
+              <tr style="font-weight:700; background:#f1f5f9;">
+                <td colspan="5" style="text-align:right;">JUMLAH TOTAL</td>
+                <td style="text-align:right;">${formatRupiah(totMasuk)}</td>
+                <td style="text-align:right;">${formatRupiah(totKeluar)}</td>
+                <td style="text-align:right;">${formatRupiah(totSaldo)}</td>
+              </tr>
+            </tbody>
+          </table>
+          ${buildPrintSignatures()}
+        `;
+        triggerPrint(html, 'Laporan_Rekap_Saldo_PIP');
+      } else {
+        const list = getFilteredLaporanTrx();
+        const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+        let totMasuk = 0, totKeluar = 0;
+        const rowsHtml = list.map((t, idx) => {
+          const s = siswaMap.get(t.siswa_id) || {};
+          const nom = Number(t.nominal) || 0;
+          if (t.jenis === 'MASUK') totMasuk += nom; else totKeluar += nom;
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${formatTanggal(t.tanggal)}</td>
+              <td><b>${escapeHtml(s.nama_siswa || '-')}</b> (Kls ${t.kelas_saat_transaksi || s.kelas || '-'})</td>
+              <td><b>${escapeHtml(t.kategori)}</b> — ${escapeHtml(t.keterangan_penggunaan || '-')}</td>
+              <td>${escapeHtml(t.penerima_dana || '-')}</td>
+              <td style="text-align:right;">${t.jenis === 'MASUK' ? formatRupiah(nom) : '-'}</td>
+              <td style="text-align:right;">${t.jenis === 'KELUAR' ? formatRupiah(nom) : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const html = `
+          ${buildPrintHeader('LAPORAN JURNAL MUTASI DANA PIP SISWA', filterDesc)}
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px;">No</th>
+                <th style="width:74px;">Tanggal</th>
+                <th style="width:130px;">Siswa</th>
+                <th>Kategori & Keterangan</th>
+                <th style="width:95px;">Penerima</th>
+                <th style="width:86px; text-align:right;">Masuk</th>
+                <th style="width:86px; text-align:right;">Keluar</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="7" style="text-align:center; padding:12px;">Tidak ada transaksi sesuai filter.</td></tr>'}
+              <tr style="font-weight:700; background:#f1f5f9;">
+                <td colspan="5" style="text-align:right;">TOTAL MUTASI</td>
+                <td style="text-align:right;">${formatRupiah(totMasuk)}</td>
+                <td style="text-align:right;">${formatRupiah(totKeluar)}</td>
+              </tr>
+            </tbody>
+          </table>
+          ${buildPrintSignatures()}
+        `;
+        triggerPrint(html, 'Laporan_Jurnal_Mutasi_PIP');
+      }
+    }
+
+    // =========================================================================
+    // 9. RENDER HALAMAN LOGIN (GLASSMORPHISM — KHUSUS ADMIN SEKOLAH)
+    // =========================================================================
+    function renderLoginScreen() {
+      const previewBanner = IS_PREVIEW ? `
+        <div class="mb-5 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs">
+          <div class="flex items-center gap-2 font-bold mb-1.5">
+            <span class="inline-flex h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Mode Preview Aktif (Simulasi Memori Lokal)
+          </div>
+          <p class="text-amber-800/90 mb-2.5">Anda dapat mencoba antarmuka langsung tanpa koneksi Supabase menggunakan tombol pintas di bawah.</p>
+          <button type="button" id="quick-login-admin" class="w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Masuk Admin (Mode Preview)
+          </button>
+        </div>
+      ` : '';
+
+      return `
+        <div class="flex-1 flex items-center justify-center p-4 overflow-y-auto">
+          <div class="w-full max-w-md">
+            <div class="text-center mb-6">
+              <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 mb-3">
+                <i data-lucide="wallet" class="w-7 h-7"></i>
+              </div>
+              <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">SIM-PIP Sekolah</h1>
+              <p class="text-sm text-slate-500 mt-1">Pencatatan & Kartu Kendali Dana PIP Lintas Tahun</p>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-6 shadow-xl shadow-slate-200/60">
+              ${previewBanner}
+
+              <div class="mb-5 pb-3 border-b border-slate-200/80 flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Login Admin / Pengelola PIP</h2>
+                  <p class="text-[11px] text-slate-500">Akses internal pengelolaan dana PIP sekolah</p>
+                </div>
+              </div>
+
+              <form id="form-login-admin" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Admin Sekolah</label>
+                  <div class="relative">
+                    <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="email" id="login-email" required placeholder="admin@sekolah.sch.id" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/80 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kata Sandi</label>
+                  <div class="relative">
+                    <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/80 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+                  </div>
+                </div>
+                <button type="submit" ${state.isLoading ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                  ${state.isLoading ? '<span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> Memproses...' : '<i data-lucide="log-in" class="w-4 h-4"></i> Masuk sebagai Admin'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. RENDER KONTEN 7 MENU UTAMA
+    // =========================================================================
+    function renderDashboard() {
+      const stats = getGlobalStats();
+      const kelasList = [1, 2, 3, 4, 5, 6].map(k => {
+        const list = state.siswa.filter(s => s.status === 'Aktif' && Number(s.kelas) === k);
+        const totalSaldo = list.reduce((acc, s) => acc + getSiswaSummary(s.id).saldo, 0);
+        return { kelas: k, jumlah: list.length, totalSaldo };
+      });
+      const recentTrx = [...state.transaksi]
+        .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal) || new Date(b.created_at) - new Date(a.created_at))
+        .slice(0, 7);
+
+      const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Dashboard Dana PIP</h2>
+              <p class="text-xs md:text-sm text-slate-500">${escapeHtml(state.pengaturan.nama_sekolah || 'Belum diatur di Pengaturan')} • TA ${escapeHtml(state.pengaturan.tahun_ajaran_aktif || '-')}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-nav="penerimaan" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Catat Pencairan
+              </button>
+              <button type="button" data-nav="pengeluaran" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-rose-600"></i> Penarikan / Belanja
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Kartu Statistik -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4">
+            <div class="glass-panel rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Saldo Kas PIP Aktif</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="vault" class="w-4 h-4"></i></span>
+              </div>
+              <div class="text-lg md:text-2xl font-extrabold text-emerald-700 tabular-nums">${formatRupiah(stats.saldoAktif)}</div>
+              <p class="text-[11px] text-slate-400 mt-1">Total kas (incl. alumni): ${formatRupiah(stats.totalKasSekolah)}</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Total Dana Masuk</span>
+                <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>
+              </div>
+              <div class="text-lg md:text-2xl font-extrabold text-slate-900 tabular-nums">${formatRupiah(stats.totalMasuk)}</div>
+              <p class="text-[11px] text-slate-400 mt-1">${state.tahap.length} tahap pencairan tercatat</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Belanja Sekolah</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></span>
+              </div>
+              <div class="text-lg md:text-2xl font-extrabold text-slate-900 tabular-nums">${formatRupiah(stats.totalBelanja)}</div>
+              <p class="text-[11px] text-slate-400 mt-1">Keperluan siswa kolektif</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Penarikan Orang Tua</span>
+                <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="hand-coins" class="w-4 h-4"></i></span>
+              </div>
+              <div class="text-lg md:text-2xl font-extrabold text-slate-900 tabular-nums">${formatRupiah(stats.totalPenarikanOrtu + stats.totalTutupBuku)}</div>
+              <p class="text-[11px] text-slate-400 mt-1">Termasuk tutup buku: ${formatRupiah(stats.totalTutupBuku)}</p>
+            </div>
+          </div>
+
+          <!-- Rekap Per Kelas & Transaksi Terbaru -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i> Rekap Saldo Siswa Aktif Per Kelas
+                </h3>
+              </div>
+              <div class="space-y-2.5">
+                ${kelasList.map(k => `
+                  <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-100">
+                    <div class="flex items-center gap-3">
+                      <span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 font-extrabold text-xs flex items-center justify-center">K${k.kelas}</span>
+                      <div>
+                        <div class="text-sm font-bold text-slate-800">Kelas ${k.kelas}</div>
+                        <div class="text-xs text-slate-500">${k.jumlah} siswa penerima</div>
+                      </div>
+                    </div>
+                    <div class="text-sm font-extrabold text-emerald-700 tabular-nums">${formatRupiah(k.totalSaldo)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="history" class="w-4 h-4 text-sky-600"></i> Aktivitas Transaksi Terbaru
+                </h3>
+                <button type="button" data-nav="laporan" class="text-xs font-semibold text-sky-600 hover:underline">Lihat Semua</button>
+              </div>
+              ${recentTrx.length === 0 ? `
+                <div class="text-center py-10 text-slate-400 text-sm">
+                  <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                  Belum ada riwayat transaksi PIP.
+                </div>
+              ` : `
+                <div class="divide-y divide-slate-100">
+                  ${recentTrx.map(t => {
+                    const s = siswaMap.get(t.siswa_id) || {};
+                    const isMasuk = t.jenis === 'MASUK';
+                    return `
+                      <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center ${isMasuk ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
+                            <i data-lucide="${isMasuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                          </span>
+                          <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(s.nama_siswa || 'Siswa')} <span class="text-xs font-medium text-slate-400">• Kls ${t.kelas_saat_transaksi || s.kelas || '-'}</span></div>
+                            <div class="text-xs text-slate-500 truncate">${escapeHtml(t.kategori)} — ${escapeHtml(t.keterangan_penggunaan || '-')}</div>
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <div class="text-sm font-extrabold tabular-nums ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">${isMasuk ? '+' : '-'}${formatRupiah(t.nominal)}</div>
+                          <div class="text-[11px] text-slate-400">${formatTanggal(t.tanggal)}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSiswaPage() {
+      const isAktifTab = state.siswaTab === 'Aktif';
+      const filtered = state.siswa.filter(s => {
+        if (isAktifTab && s.status !== 'Aktif') return false;
+        if (!isAktifTab && s.status === 'Aktif') return false;
+        if (state.siswaKelasFilter !== 'ALL' && String(s.kelas) !== String(state.siswaKelasFilter)) return false;
+        if (state.siswaSearch.trim()) {
+          const q = state.siswaSearch.toLowerCase();
+          return (s.nama_siswa || '').toLowerCase().includes(q) || (s.nisn || '').toLowerCase().includes(q) || (s.nama_ortu || '').toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      const countAktif = state.siswa.filter(s => s.status === 'Aktif').length;
+      const countArsip = state.siswa.length - countAktif;
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Data Siswa & Arsip Alumni</h2>
+              <p class="text-xs md:text-sm text-slate-500">Kelola penerima PIP aktif, kenaikan kelas tahunan, dan arsip kelulusan.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-add-siswa" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
+              </button>
+              <button type="button" id="btn-naik-kelas" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i> Naik Kelas Massal
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4 text-sky-600"></i> Import Excel
+                <input type="file" id="input-import-excel" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+              <button type="button" id="btn-template-excel" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition flex items-center gap-1.5" title="Unduh Template Excel">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Template
+              </button>
+              <button type="button" id="btn-export-siswa" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> Export
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar & Tabs -->
+          <div class="glass-panel rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-slate-100/90 self-start">
+              <button type="button" data-siswa-tab="Aktif" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${isAktifTab ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}">
+                Siswa Aktif (${countAktif})
+              </button>
+              <button type="button" data-siswa-tab="Arsip" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${!isAktifTab ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-500'}">
+                Arsip Alumni / Pindah (${countArsip})
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+              <div class="relative flex-1 sm:w-60">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-siswa" value="${escapeHtml(state.siswaSearch)}" placeholder="Cari nama, NISN, ortu..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+              </div>
+              <select id="filter-kelas-siswa" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none">
+                <option value="ALL" ${state.siswaKelasFilter === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
+                ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(state.siswaKelasFilter) === String(k) ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabel Data Siswa -->
+          <div class="glass-panel rounded-2xl shadow-sm overflow-hidden">
+            ${filtered.length === 0 ? `
+              <div class="text-center py-12 text-slate-400 text-sm">
+                <i data-lucide="users" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+                Belum ada data siswa pada kategori ini.
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3 px-4">Siswa & NISN</th>
+                      <th class="py-3 px-3 text-center">Kelas</th>
+                      <th class="py-3 px-3">Orang Tua & Rekening</th>
+                      <th class="py-3 px-3 text-right">Masuk</th>
+                      <th class="py-3 px-3 text-right">Keluar</th>
+                      <th class="py-3 px-3 text-right">Sisa Saldo</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${filtered.map(s => {
+                      const sum = getSiswaSummary(s.id);
+                      const statusBadge = s.status === 'Aktif'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : s.status === 'Lulus'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200';
+                      return `
+                        <tr class="hover:bg-slate-50/70 transition">
+                          <td class="py-3 px-4">
+                            <button type="button" data-open-mutasi="${s.id}" class="text-left group">
+                              <div class="font-bold text-slate-900 group-hover:text-emerald-700 transition">${escapeHtml(s.nama_siswa)}</div>
+                              <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+                                <span class="tabular-nums">${escapeHtml(s.nisn)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge}">${escapeHtml(s.status)}</span>
+                              </div>
+                            </button>
+                          </td>
+                          <td class="py-3 px-3 text-center">
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs">K${s.kelas}</span>
+                          </td>
+                          <td class="py-3 px-3">
+                            <div class="text-xs font-semibold text-slate-700">${escapeHtml(s.nama_ortu || '-')}</div>
+                            <div class="text-[11px] text-slate-400 tabular-nums">Rek: ${escapeHtml(s.no_rekening_pip || '-')} • PIN: ${escapeHtml(s.pin_akses || '-')}</div>
+                          </td>
+                          <td class="py-3 px-3 text-right text-xs font-semibold text-emerald-700 tabular-nums">${formatRupiah(sum.masuk)}</td>
+                          <td class="py-3 px-3 text-right text-xs font-semibold text-rose-600 tabular-nums">${formatRupiah(sum.keluar)}</td>
+                          <td class="py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums">${formatRupiah(sum.saldo)}</td>
+                          <td class="py-3 px-4 text-right">
+                            <div class="inline-flex items-center gap-1">
+                              <button type="button" data-open-mutasi="${s.id}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 transition" title="Buku Mutasi / Kartu Kendali">
+                                <i data-lucide="book-open" class="w-4 h-4"></i>
+                              </button>
+                              <button type="button" data-edit-siswa="${s.id}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition" title="Edit Siswa">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                              </button>
+                              <button type="button" data-delete-siswa="${s.id}" class="p-1.5 rounded-lg ${sum.trxCount > 0 ? 'text-slate-300 cursor-not-allowed' : 'text-rose-600 hover:bg-rose-50'} transition" title="${sum.trxCount > 0 ? 'Terkunci (Sudah ada transaksi)' : 'Hapus Permanen'}">
+                                <i data-lucide="${sum.trxCount > 0 ? 'lock' : 'trash-2'}" class="w-4 h-4"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPenerimaanPage() {
+      const siswaAktif = state.siswa.filter(s => s.status === 'Aktif');
+      return `
+        <div class="space-y-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Penerimaan PIP (Bertahap & Multi-Tahun)</h2>
+            <p class="text-xs md:text-sm text-slate-500">Buat gelombang pencairan baru dan catat dana masuk secara massal ke rekening masing-masing siswa.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Panel Master Tahap -->
+            <div class="lg:col-span-4 space-y-4">
+              <div class="glass-panel rounded-2xl p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                  <i data-lucide="calendar-plus" class="w-4 h-4 text-emerald-600"></i> Tambah Tahap / Gelombang
+                </h3>
+                <form id="form-add-tahap" class="space-y-3">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Anggaran</label>
+                      <input type="number" id="tahap-tahun" required value="${new Date().getFullYear()}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Cair</label>
+                      <input type="date" id="tahap-tanggal" required value="${todayISO()}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Gelombang / Tahap</label>
+                    <input type="text" id="tahap-nama" required placeholder="Misal: PIP Tahap 1 - 2026" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (Opsional)</label>
+                    <input type="text" id="tahap-ket" placeholder="SK Pemberian / Aspirasi" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                    Simpan Gelombang Baru
+                  </button>
+                </form>
+              </div>
+
+              <div class="glass-panel rounded-2xl p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">Daftar Gelombang (${state.tahap.length})</h3>
+                ${state.tahap.length === 0 ? `
+                  <p class="text-xs text-slate-400 text-center py-4">Belum ada gelombang pencairan.</p>
+                ` : `
+                  <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    ${state.tahap.map(t => `
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(t.nama_tahap)}</div>
+                          <div class="text-[11px] text-slate-500">${formatTanggal(t.tanggal_cair)} • TA ${t.tahun_anggaran}</div>
+                        </div>
+                        <button type="button" data-delete-tahap="${t.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition" title="Hapus Tahap">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <!-- Panel Input Pencairan Massal -->
+            <div class="lg:col-span-8 glass-panel rounded-2xl p-5 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i data-lucide="check-square" class="w-4 h-4 text-sky-600"></i> Input Pencairan Massal (Checklist Siswa)
+              </h3>
+              <form id="form-pencairan-massal" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Gelombang / Tahap</label>
+                    <select id="cair-tahap-id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                      <option value="">-- Pilih Tahap Pencairan --</option>
+                      ${state.tahap.map(t => `<option value="${t.id}">${escapeHtml(t.nama_tahap)} (${t.tahun_anggaran})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Dana Masuk Kas</label>
+                    <input type="date" id="cair-tanggal" required value="${todayISO()}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nominal Pencairan Per Siswa (Rp)</label>
+                  <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <button type="button" data-quick-nom="450000" class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">Rp 450.000 (Penuh)</button>
+                    <button type="button" data-quick-nom="225000" class="px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold hover:bg-sky-100 transition">Rp 225.000 (Kelas 1 / 6)</button>
+                  </div>
+                  <input type="number" id="cair-nominal" required min="1000" value="450000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold tabular-nums" />
+                </div>
+
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label class="text-xs font-bold text-slate-700">Centang Siswa Penerima (${siswaAktif.length} Aktif)</label>
+                    <div class="flex items-center gap-2">
+                      <input type="text" id="filter-cair-siswa" placeholder="Filter nama/kelas..." class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs w-36" />
+                      <button type="button" id="btn-check-all-cair" class="text-xs font-semibold text-sky-600 hover:underline">Pilih Semua</button>
+                    </div>
+                  </div>
+                  <div id="list-cair-siswa" class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white/70 divide-y divide-slate-100">
+                    ${siswaAktif.length === 0 ? `
+                      <div class="p-6 text-center text-xs text-slate-400">Belum ada siswa aktif. Tambahkan di menu Data Siswa terlebih dahulu.</div>
+                    ` : siswaAktif.map(s => `
+                      <label class="cair-siswa-item flex items-center justify-between px-3.5 py-2.5 hover:bg-emerald-50/50 cursor-pointer" data-search="${escapeHtml((s.nama_siswa + ' kelas ' + s.kelas + ' ' + s.nisn).toLowerCase())}">
+                        <div class="flex items-center gap-3">
+                          <input type="checkbox" name="cair_siswa_ids" value="${s.id}" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                          <div>
+                            <div class="text-xs font-bold text-slate-800">${escapeHtml(s.nama_siswa)}</div>
+                            <div class="text-[11px] text-slate-500">Kelas ${s.kelas} • NISN ${escapeHtml(s.nisn)}</div>
+                          </div>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-500 tabular-nums">Saldo: ${formatRupiah(getSiswaSummary(s.id).saldo)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i> Simpan Pencairan PIP Terpilih
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPengeluaranPage() {
+      const tab = state.pengeluaranTab;
+      const siswaDenganSaldo = state.siswa
+        .map(s => ({ ...s, sum: getSiswaSummary(s.id) }))
+        .filter(s => s.sum.saldo > 0);
+      const siswaAktifSaldo = siswaDenganSaldo.filter(s => s.status === 'Aktif');
+      const siswaTutupBuku = siswaDenganSaldo.filter(s => s.status !== 'Aktif' || Number(s.kelas) === 6);
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Pengeluaran, Penarikan & Tutup Buku</h2>
+            <p class="text-xs md:text-sm text-slate-500">Catat penarikan dana oleh orang tua, belanja keperluan kolektif sekolah, atau serah terima saldo kelulusan.</p>
+          </div>
+
+          <!-- Sub-Tabs -->
+          <div class="inline-flex flex-wrap p-1 rounded-2xl bg-slate-200/70 gap-1">
+            <button type="button" data-pengeluaran-tab="ortu" class="px-4 py-2 rounded-xl text-xs font-bold transition ${tab === 'ortu' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-600'}">
+              Penarikan Orang Tua (Individu)
+            </button>
+            <button type="button" data-pengeluaran-tab="kolektif" class="px-4 py-2 rounded-xl text-xs font-bold transition ${tab === 'kolektif' ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-600'}">
+              Belanja Kolektif Sekolah (Massal)
+            </button>
+            <button type="button" data-pengeluaran-tab="tutup_buku" class="px-4 py-2 rounded-xl text-xs font-bold transition ${tab === 'tutup_buku' ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600'}">
+              Tutup Buku Kelulusan / Pindah (${siswaTutupBuku.length})
+            </button>
+          </div>
+
+          ${tab === 'ortu' ? `
+            <div class="glass-panel rounded-2xl p-5 md:p-6 shadow-sm max-w-2xl">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i data-lucide="hand-coins" class="w-4 h-4 text-rose-600"></i> Form Penarikan Dana oleh Orang Tua / Wali
+              </h3>
+              <form id="form-penarikan-ortu" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Siswa</label>
+                  <select id="tarik-siswa-id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold">
+                    <option value="">-- Pilih Siswa (Hanya yang memiliki saldo) --</option>
+                    ${siswaDenganSaldo.map(s => `<option value="${s.id}" data-saldo="${s.sum.saldo}" data-ortu="${escapeHtml(s.nama_ortu || '')}">${escapeHtml(s.nama_siswa)} (Kls ${s.kelas} • ${s.status}) — Saldo: ${formatRupiah(s.sum.saldo)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div id="tarik-saldo-box" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                  <span class="text-xs font-semibold text-emerald-800">Sisa Saldo PIP Tersedia:</span>
+                  <span id="tarik-saldo-val" class="text-base font-extrabold text-emerald-700 tabular-nums">Rp 0</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penarikan</label>
+                    <input type="date" id="tarik-tanggal" required value="${todayISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Penarikan (Rp)</label>
+                    <input type="number" id="tarik-nominal" required min="1000" placeholder="Contoh: 150000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold tabular-nums" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan Penggunaan Dana (Wajib Jelas)</label>
+                  <textarea id="tarik-tujuan" required rows="2" placeholder="Contoh: Membeli sepatu sekolah, tas, dan seragam olahraga siswa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"></textarea>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengambil (Orang Tua / Wali)</label>
+                  <input type="text" id="tarik-penerima" required placeholder="Nama lengkap orang tua yang mengambil uang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i> Catat Penarikan & Siapkan Kwitansi
+                </button>
+              </form>
+            </div>
+          ` : tab === 'kolektif' ? `
+            <div class="glass-panel rounded-2xl p-5 md:p-6 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-600"></i> Belanja Keperluan Siswa Secara Kolektif (Massal)
+              </h3>
+              <form id="form-belanja-kolektif" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Belanja</label>
+                    <input type="date" id="bel-tanggal" required value="${todayISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Keperluan / Barang</label>
+                    <input type="text" id="bel-barang" required placeholder="Misal: Seragam Batik & LKS" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya Per Siswa (Rp)</label>
+                    <input type="number" id="bel-nominal" required min="1000" placeholder="Contoh: 120000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold tabular-nums" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">Centang Siswa yang Dibelikan (${siswaAktifSaldo.length} siswa memiliki saldo)</label>
+                  <div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white/70 divide-y divide-slate-100">
+                    ${siswaAktifSaldo.length === 0 ? `
+                      <div class="p-6 text-center text-xs text-slate-400">Tidak ada siswa aktif dengan saldo mencukupi.</div>
+                    ` : siswaAktifSaldo.map(s => `
+                      <label class="flex items-center justify-between px-3.5 py-2.5 hover:bg-amber-50/50 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                          <input type="checkbox" name="bel_siswa_ids" value="${s.id}" data-saldo="${s.sum.saldo}" class="w-4 h-4 rounded text-amber-600" />
+                          <div>
+                            <div class="text-xs font-bold text-slate-800">${escapeHtml(s.nama_siswa)}</div>
+                            <div class="text-[11px] text-slate-500">Kelas ${s.kelas} • NISN ${escapeHtml(s.nisn)}</div>
+                          </div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-700 tabular-nums">Saldo: ${formatRupiah(s.sum.saldo)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                  <i data-lucide="shopping-cart" class="w-4 h-4"></i> Proses Belanja Kolektif
+                </button>
+              </form>
+            </div>
+          ` : `
+            <div class="glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="award" class="w-4 h-4 text-sky-600"></i> Tutup Buku & Serah Terima Sisa Saldo Kelulusan / Pindah
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Menampilkan siswa Kelas 6, Lulus, atau Pindah yang masih memiliki sisa saldo PIP di sekolah.</p>
+              </div>
+              ${siswaTutupBuku.length === 0 ? `
+                <div class="text-center py-10 text-slate-400 text-sm">
+                  <i data-lucide="check-circle-2" class="w-10 h-10 mx-auto mb-2 text-emerald-400"></i>
+                  Seluruh siswa kelas 6 / alumni / pindah sudah bersaldo Rp 0.
+                </div>
+              ` : `
+                <div class="divide-y divide-slate-100">
+                  ${siswaTutupBuku.map(s => `
+                    <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div class="text-sm font-bold text-slate-900">${escapeHtml(s.nama_siswa)} <span class="text-xs font-semibold text-slate-500">(Kelas ${s.kelas} • ${escapeHtml(s.status)})</span></div>
+                        <div class="text-xs text-slate-500">Orang Tua: ${escapeHtml(s.nama_ortu || '-')} • NISN: ${escapeHtml(s.nisn)}</div>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <div class="text-right">
+                          <div class="text-[11px] text-slate-400">Sisa Saldo</div>
+                          <div class="text-base font-extrabold text-emerald-700 tabular-nums">${formatRupiah(s.sum.saldo)}</div>
+                        </div>
+                        <button type="button" data-tutup-buku="${s.id}" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+                          Serahkan & Nol-kan
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderMutasiPage() {
+      const isOrtu = state.userRole === 'ortu';
+      if (!state.mutasiSelectedSiswaId && state.siswa.length > 0) {
+        state.mutasiSelectedSiswaId = state.siswa[0].id;
+      }
+      const siswa = state.siswa.find(s => s.id === state.mutasiSelectedSiswaId);
+      const sum = siswa ? getSiswaSummary(siswa.id) : { masuk: 0, keluar: 0, saldo: 0 };
+      const list = siswa
+        ? state.transaksi
+            .filter(t => t.siswa_id === siswa.id)
+            .sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal) || new Date(a.created_at) - new Date(b.created_at))
+        : [];
+
+      let running = 0;
+      const rows = list.map(t => {
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') running += nom; else running -= nom;
+        return { ...t, saldoBerjalan: running };
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Buku Mutasi / Kartu Kendali PIP</h2>
+              <p class="text-xs md:text-sm text-slate-500">Riwayat lengkap mutasi dana PIP per siswa lintas tahun.</p>
+            </div>
+            ${siswa ? `
+              <button type="button" id="btn-print-kartu" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 self-start">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak Kartu Kendali (F4/A4)
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="glass-panel rounded-2xl p-4 shadow-sm">
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Pilih Siswa untuk Melihat Kartu Kendali:</label>
+            <select id="select-mutasi-siswa" class="w-full md:max-w-md px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold">
+              ${state.siswa.length === 0 ? '<option value="">Belum ada data siswa</option>' : ''}
+              ${state.siswa.map(s => `<option value="${s.id}" ${s.id === state.mutasiSelectedSiswaId ? 'selected' : ''}>${escapeHtml(s.nama_siswa)} — Kelas ${s.kelas} (${s.status}) • NISN ${escapeHtml(s.nisn)}</option>`).join('')}
+            </select>
+          </div>
+
+          ${!siswa ? `
+            <div class="glass-panel rounded-2xl p-12 text-center text-slate-400 text-sm">
+              Pilih siswa terlebih dahulu untuk menampilkan buku mutasi.
+            </div>
+          ` : `
+            <!-- Profil & Ringkasan Saldo Siswa -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-5 glass-panel rounded-2xl p-5 shadow-sm">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <div>
+                    <div class="text-base font-extrabold text-slate-900">${escapeHtml(siswa.nama_siswa)}</div>
+                    <div class="text-xs text-slate-500">NISN: ${escapeHtml(siswa.nisn)}</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">Kelas ${siswa.kelas} • ${escapeHtml(siswa.status)}</span>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div><span class="text-slate-400">Orang Tua/Wali:</span> <b>${escapeHtml(siswa.nama_ortu || '-')}</b></div>
+                  <div><span class="text-slate-400">No. Rekening PIP:</span> <b class="tabular-nums">${escapeHtml(siswa.no_rekening_pip || '-')}</b></div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 grid grid-cols-3 gap-3">
+                <div class="glass-panel rounded-2xl p-4 shadow-sm flex flex-col justify-center">
+                  <div class="text-[11px] font-semibold text-slate-500">Total Masuk</div>
+                  <div class="text-sm md:text-lg font-extrabold text-emerald-600 tabular-nums mt-1">${formatRupiah(sum.masuk)}</div>
+                </div>
+                <div class="glass-panel rounded-2xl p-4 shadow-sm flex flex-col justify-center">
+                  <div class="text-[11px] font-semibold text-slate-500">Total Keluar</div>
+                  <div class="text-sm md:text-lg font-extrabold text-rose-600 tabular-nums mt-1">${formatRupiah(sum.keluar)}</div>
+                </div>
+                <div class="glass-panel rounded-2xl p-4 shadow-sm bg-emerald-50/70 border-emerald-200 flex flex-col justify-center">
+                  <div class="text-[11px] font-bold text-emerald-800">Sisa Saldo</div>
+                  <div class="text-sm md:text-lg font-extrabold text-emerald-700 tabular-nums mt-1">${formatRupiah(sum.saldo)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Buku Mutasi -->
+            <div class="glass-panel rounded-2xl shadow-sm overflow-hidden">
+              ${rows.length === 0 ? `
+                <div class="text-center py-12 text-slate-400 text-sm">Belum ada riwayat mutasi untuk siswa ini.</div>
+              ` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                        <th class="py-3 px-4">Tanggal & Kelas</th>
+                        <th class="py-3 px-3">Kategori & Keterangan Penggunaan</th>
+                        <th class="py-3 px-3 text-right">Masuk</th>
+                        <th class="py-3 px-3 text-right">Keluar</th>
+                        <th class="py-3 px-3 text-right">Saldo</th>
+                        <th class="py-3 px-4 text-right">Bukti</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs md:text-sm">
+                      ${rows.map(r => `
+                        <tr class="hover:bg-slate-50/60">
+                          <td class="py-3 px-4 whitespace-nowrap">
+                            <div class="font-bold text-slate-800">${formatTanggal(r.tanggal)}</div>
+                            <div class="text-[11px] text-slate-400">Kelas ${r.kelas_saat_transaksi || '-'} • ${escapeHtml(r.tahun_ajaran || '')}</div>
+                          </td>
+                          <td class="py-3 px-3">
+                            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mb-0.5 ${r.jenis === 'MASUK' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(r.kategori)}</span>
+                            <div class="text-slate-700">${escapeHtml(r.keterangan_penggunaan || '-')}</div>
+                            <div class="text-[11px] text-slate-400">Penerima: ${escapeHtml(r.penerima_dana || '-')}</div>
+                          </td>
+                          <td class="py-3 px-3 text-right font-bold text-emerald-600 tabular-nums whitespace-nowrap">${r.jenis === 'MASUK' ? formatRupiah(r.nominal) : '-'}</td>
+                          <td class="py-3 px-3 text-right font-bold text-rose-600 tabular-nums whitespace-nowrap">${r.jenis === 'KELUAR' ? formatRupiah(r.nominal) : '-'}</td>
+                          <td class="py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">${formatRupiah(r.saldoBerjalan)}</td>
+                          <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                              ${r.jenis === 'KELUAR' ? `
+                                <button type="button" data-print-kwitansi="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition inline-flex items-center gap-1">
+                                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Kwitansi
+                                </button>
+                              ` : ''}
+                              ${!isOrtu ? `
+                                <button type="button" data-delete-trx="${r.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition" title="Hapus Transaksi">
+                                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                              ` : ''}
+                            </div>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderLaporanPage() {
+      const f = state.laporanFilter;
+      const tahunList = getDistinctTahunAjaran();
+      const isRekap = f.mode === 'rekap';
+      const dataSiswa = isRekap ? getFilteredLaporanSiswa() : [];
+      const dataTrx = !isRekap ? getFilteredLaporanTrx() : [];
+      const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Laporan & Rekapitulasi PIP</h2>
+              <p class="text-xs md:text-sm text-slate-500">Filter laporan lintas tahun, ekspor ke Excel, atau cetak dokumen F4/A4 siap tanda tangan.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-export-laporan" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel
+              </button>
+              <button type="button" id="btn-print-laporan" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak (F4/A4)
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Panel -->
+          <div class="glass-panel rounded-2xl p-4 shadow-sm grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Jenis Laporan</label>
+              <select id="lap-mode" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold">
+                <option value="rekap" ${f.mode === 'rekap' ? 'selected' : ''}>Rekap Saldo Siswa</option>
+                <option value="transaksi" ${f.mode === 'transaksi' ? 'selected' : ''}>Jurnal Mutasi</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Status Siswa</label>
+              <select id="lap-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="Aktif" ${f.status === 'Aktif' ? 'selected' : ''}>Siswa Aktif</option>
+                <option value="Lulus" ${f.status === 'Lulus' ? 'selected' : ''}>Alumni / Lulus</option>
+                <option value="Pindah" ${f.status === 'Pindah' ? 'selected' : ''}>Pindah</option>
+                <option value="ALL" ${f.status === 'ALL' ? 'selected' : ''}>Semua Status</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Kelas</label>
+              <select id="lap-kelas" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="ALL" ${f.kelas === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
+                ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(f.kelas) === String(k) ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Tahun Ajaran</label>
+              <select id="lap-ta" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="ALL" ${f.tahun_ajaran === 'ALL' ? 'selected' : ''}>Semua TA</option>
+                ${tahunList.map(ta => `<option value="${escapeHtml(ta)}" ${f.tahun_ajaran === ta ? 'selected' : ''}>${escapeHtml(ta)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-span-2 md:col-span-1">
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">Tahap Pencairan</label>
+              <select id="lap-tahap" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="ALL" ${f.tahap_id === 'ALL' ? 'selected' : ''}>Semua Tahap</option>
+                ${state.tahap.map(t => `<option value="${t.id}" ${f.tahap_id === t.id ? 'selected' : ''}>${escapeHtml(t.nama_tahap)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabel Hasil Laporan -->
+          <div class="glass-panel rounded-2xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              ${isRekap ? `
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-3 px-4">Siswa & NISN</th>
+                      <th class="py-3 px-3 text-center">Kls</th>
+                      <th class="py-3 px-3 text-center">Status</th>
+                      <th class="py-3 px-3 text-right">Total Masuk</th>
+                      <th class="py-3 px-3 text-right">Total Keluar</th>
+                      <th class="py-3 px-4 text-right">Sisa Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs md:text-sm">
+                    ${dataSiswa.length === 0 ? '<tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada data sesuai filter.</td></tr>' : dataSiswa.map(s => {
+                      const sum = getFilteredSiswaSum(s.id);
+                      return `
+                        <tr>
+                          <td class="py-3 px-4"><div class="font-bold text-slate-800">${escapeHtml(s.nama_siswa)}</div><div class="text-[11px] text-slate-400">${escapeHtml(s.nisn)}</div></td>
+                          <td class="py-3 px-3 text-center font-semibold">${s.kelas}</td>
+                          <td class="py-3 px-3 text-center">${escapeHtml(s.status)}</td>
+                          <td class="py-3 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatRupiah(sum.masuk)}</td>
+                          <td class="py-3 px-3 text-right font-semibold text-rose-600 tabular-nums">${formatRupiah(sum.keluar)}</td>
+                          <td class="py-3 px-4 text-right font-extrabold text-slate-900 tabular-nums">${formatRupiah(sum.saldo)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              ` : `
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-3 px-4">Tanggal</th>
+                      <th class="py-3 px-3">Siswa</th>
+                      <th class="py-3 px-3">Kategori & Keterangan</th>
+                      <th class="py-3 px-3 text-right">Masuk</th>
+                      <th class="py-3 px-4 text-right">Keluar</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs md:text-sm">
+                    ${dataTrx.length === 0 ? '<tr><td colspan="5" class="py-10 text-center text-slate-400">Tidak ada transaksi sesuai filter.</td></tr>' : dataTrx.map(t => {
+                      const s = siswaMap.get(t.siswa_id) || {};
+                      return `
+                        <tr>
+                          <td class="py-3 px-4 whitespace-nowrap font-semibold">${formatTanggal(t.tanggal)}</td>
+                          <td class="py-3 px-3"><div class="font-bold text-slate-800">${escapeHtml(s.nama_siswa || '-')}</div><div class="text-[11px] text-slate-400">Kls ${t.kelas_saat_transaksi || s.kelas || '-'} • ${escapeHtml(t.tahun_ajaran || '')}</div></td>
+                          <td class="py-3 px-3"><div class="font-semibold text-slate-700">${escapeHtml(t.kategori)}</div><div class="text-xs text-slate-500">${escapeHtml(t.keterangan_penggunaan || '-')}</div></td>
+                          <td class="py-3 px-3 text-right font-bold text-emerald-600 tabular-nums">${t.jenis === 'MASUK' ? formatRupiah(t.nominal) : '-'}</td>
+                          <td class="py-3 px-4 text-right font-bold text-rose-600 tabular-nums">${t.jenis === 'KELUAR' ? formatRupiah(t.nominal) : '-'}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPengaturanPage() {
+      const p = state.pengaturan;
+      return `
+        <div class="space-y-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Pengaturan Sekolah & Backup Mandiri</h2>
+            <p class="text-xs md:text-sm text-slate-500">Ubah identitas sekolah, tahun ajaran aktif, dan penanda tangan laporan kapan saja tanpa menyentuh kode.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 glass-panel rounded-2xl p-5 md:p-6 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i data-lucide="school" class="w-4 h-4 text-emerald-600"></i> Identitas Sekolah & Pejabat Laporan
+              </h3>
+              <form id="form-pengaturan" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah</label>
+                    <input type="text" id="set-nama-sekolah" required value="${escapeHtml(p.nama_sekolah || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">NPSN</label>
+                    <input type="text" id="set-npsn" value="${escapeHtml(p.npsn || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Sekolah</label>
+                    <input type="text" id="set-alamat" value="${escapeHtml(p.alamat || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Ajaran Aktif</label>
+                    <input type="text" id="set-ta" required placeholder="2026/2027" value="${escapeHtml(p.tahun_ajaran_aktif || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                    <input type="text" id="set-kepsek" value="${escapeHtml(p.nama_kepsek || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                    <input type="text" id="set-nip-kepsek" value="${escapeHtml(p.nip_kepsek || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengelola / Bendahara PIP</label>
+                    <input type="text" id="set-pengelola" value="${escapeHtml(p.nama_pengelola || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Pengelola PIP</label>
+                    <input type="text" id="set-nip-pengelola" value="${escapeHtml(p.nip_pengelola || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                  Simpan Pengaturan Sekolah
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-5 space-y-4">
+              <div class="glass-panel rounded-2xl p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+                  <i data-lucide="database-backup" class="w-4 h-4 text-sky-600"></i> Backup & Restore Data Penuh (Anti-Hilang)
+                </h3>
+                <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                  Unduh seluruh data (Pengaturan, Siswa, Tahap, dan Transaksi lintas tahun) ke dalam satu file JSON sebagai arsip cadangan permanen.
+                </p>
+                <div class="space-y-2.5">
+                  <button type="button" id="btn-backup-json" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download Backup Semua Data (.JSON)
+                  </button>
+                  <label class="w-full py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="upload-cloud" class="w-4 h-4 text-amber-600"></i> Restore Data dari File Backup (.JSON)
+                    <input type="file" id="input-restore-json" accept=".json" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="glass-panel rounded-2xl p-5 shadow-sm bg-emerald-50/50 border-emerald-200/70">
+                <h4 class="text-xs font-bold text-emerald-900 mb-1.5 flex items-center gap-1.5">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> Tips Ketahanan Jangka Panjang
+                </h4>
+                <ul class="text-xs text-emerald-800/90 space-y-1.5 list-disc pl-4">
+                  <li>Lakukan <b>Backup JSON</b> setiap selesai satu tahap pencairan atau akhir semester.</li>
+                  <li>Gunakan fitur <b>Naik Kelas Massal</b> setiap awal tahun ajaran baru lalu ubah Tahun Ajaran Aktif di halaman ini.</li>
+                  <li>Data siswa yang sudah memiliki transaksi tidak bisa dihapus permanen agar saldo kas sekolah selalu akurat.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. SHELL APLIKASI (SIDEBAR DESKTOP + FLOATING BOTTOM NAV MOBILE)
+    // =========================================================================
+    const ADMIN_MENUS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'siswa', label: 'Data Siswa', icon: 'users' },
+      { id: 'penerimaan', label: 'Penerimaan', icon: 'arrow-down-circle' },
+      { id: 'pengeluaran', label: 'Pengeluaran', icon: 'arrow-up-circle' },
+      { id: 'mutasi', label: 'Buku Mutasi', icon: 'book-open' },
+      { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart' },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' }
+    ];
+
+    function renderMainShell() {
+      const menus = ADMIN_MENUS;
+
+      let pageHtml = '';
+      switch (state.activeMenu) {
+        case 'dashboard': pageHtml = renderDashboard(); break;
+        case 'siswa': pageHtml = renderSiswaPage(); break;
+        case 'penerimaan': pageHtml = renderPenerimaanPage(); break;
+        case 'pengeluaran': pageHtml = renderPengeluaranPage(); break;
+        case 'mutasi': pageHtml = renderMutasiPage(); break;
+        case 'laporan': pageHtml = renderLaporanPage(); break;
+        case 'pengaturan': pageHtml = renderPengaturanPage(); break;
+        default: pageHtml = renderDashboard();
+      }
+
+      const previewBadge = IS_PREVIEW ? `
+        <div class="px-3 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-800 text-[11px] font-bold flex items-center justify-center gap-2 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          Mode Preview Aktif — Data disimpan sementara di memori browser (Ubah IS_PREVIEW = false saat deploy)
+        </div>
+      ` : '';
+
+      return `
+        ${previewBadge}
+        <div class="flex flex-1 min-h-0 overflow-hidden">
+          <!-- DESKTOP FIXED GLASS SIDEBAR -->
+          <aside class="desktop-sidebar w-64 shrink-0 flex-col glass-nav border-r border-slate-200/80 p-4">
+            <div class="flex items-center gap-3 px-2 py-2 mb-5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-slate-900 truncate">SIM-PIP Sekolah</div>
+                <div class="text-[11px] text-slate-500 truncate">Panel Pengelola</div>
+              </div>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto">
+              ${menus.map(m => {
+                const active = state.activeMenu === m.id;
+                return `
+                  <button type="button" data-nav="${m.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${active ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}">
+                    <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+                    <span>${m.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+
+            <div class="pt-4 mt-4 border-t border-slate-200/80">
+              <div class="px-2 mb-2.5">
+                <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(state.authUser?.email || 'Admin')}</div>
+                <div class="text-[11px] text-slate-400">Admin Terautentikasi</div>
+              </div>
+              <button type="button" id="btn-logout-desktop" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+              </button>
+            </div>
+          </aside>
+
+          <!-- MAIN CONTENT AREA -->
+          <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <!-- Mobile Top Header -->
+            <header class="md:hidden flex items-center justify-between px-4 py-3 glass-nav border-b border-slate-200/80 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-slate-900 truncate">SIM-PIP Sekolah</div>
+                  <div class="text-[10px] text-slate-500 truncate">${escapeHtml(state.pengaturan.nama_sekolah || '')}</div>
+                </div>
+              </div>
+              <button type="button" id="btn-logout-mobile" class="p-2 rounded-xl bg-rose-50 text-rose-600" title="Keluar">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+              </button>
+            </header>
+
+            <!-- Scrollable Page Body -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 main-content-pad">
+              ${state.isLoading ? `
+                <div class="flex items-center justify-center py-20">
+                  <div class="flex flex-col items-center gap-3">
+                    <span class="w-8 h-8 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></span>
+                    <span class="text-xs font-semibold text-slate-500">Memuat data PIP...</span>
+                  </div>
+                </div>
+              ` : pageHtml}
+            </div>
+          </main>
+        </div>
+
+        <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
+        <div class="mobile-bottom-nav fixed bottom-3 left-3 right-3 z-50 glass-nav rounded-2xl shadow-xl shadow-slate-300/50 px-2 py-1.5 items-center justify-around">
+          ${[
+            { id: 'dashboard', label: 'Beranda', icon: 'layout-dashboard' },
+            { id: 'siswa', label: 'Siswa', icon: 'users' },
+            { id: 'penerimaan', label: 'Masuk', icon: 'arrow-down-circle' },
+            { id: 'pengeluaran', label: 'Keluar', icon: 'arrow-up-circle' }
+          ].map(m => {
+            const active = state.activeMenu === m.id;
+            return `
+              <button type="button" data-nav="${m.id}" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${active ? 'text-emerald-600 bg-emerald-50/80' : 'text-slate-500'}">
+                <i data-lucide="${m.icon}" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold mt-0.5">${m.label}</span>
+              </button>
+            `;
+          }).join('')}
+          <button type="button" id="btn-mobile-more" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${['mutasi','laporan','pengaturan'].includes(state.activeMenu) ? 'text-emerald-600 bg-emerald-50/80' : 'text-slate-500'}">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold mt-0.5">Lainnya</span>
+          </button>
+        </div>
+
+        <!-- Mobile More Menu Sheet -->
+        ${state.mobileDrawerOpen ? `
+          <div id="mobile-drawer-backdrop" class="md:hidden fixed inset-0 z-[60] bg-slate-900/30 backdrop-blur-xs flex items-end p-3">
+            <div class="glass-nav w-full rounded-2xl p-4 shadow-2xl space-y-2 mb-16">
+              <div class="text-xs font-bold text-slate-400 uppercase px-2 mb-1">Menu Lainnya</div>
+              ${[
+                { id: 'mutasi', label: 'Buku Mutasi / Kartu Kendali', icon: 'book-open' },
+                { id: 'laporan', label: 'Laporan & Rekapitulasi', icon: 'file-bar-chart' },
+                { id: 'pengaturan', label: 'Pengaturan & Backup JSON', icon: 'settings' }
+              ].map(m => `
+                <button type="button" data-nav="${m.id}" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold ${state.activeMenu === m.id ? 'bg-emerald-600 text-white' : 'bg-slate-50 text-slate-700'}">
+                  <i data-lucide="${m.icon}" class="w-4 h-4"></i> ${m.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // =========================================================================
+    // 12. MODAL FORM TAMBAH/EDIT SISWA & TUTUP BUKU
+    // =========================================================================
+    function openSiswaFormModal(editSiswa = null) {
+      openModal({
+        title: editSiswa ? 'Edit Data Siswa PIP' : 'Tambah Siswa Penerima PIP',
+        contentHtml: `
+          <form id="form-modal-siswa" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">NISN (Unik)</label>
+                <input type="text" id="m-nisn" required value="${escapeHtml(editSiswa?.nisn || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                <select id="m-kelas" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                  ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${Number(editSiswa?.kelas || 1) === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Siswa</label>
+              <input type="text" id="m-nama" required value="${escapeHtml(editSiswa?.nama_siswa || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Orang Tua / Wali</label>
+                <input type="text" id="m-ortu" value="${escapeHtml(editSiswa?.nama_ortu || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">No. Rekening PIP</label>
+                <input type="text" id="m-rek" value="${escapeHtml(editSiswa?.no_rekening_pip || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Akses</label>
+                <input type="text" id="m-pin" required value="${escapeHtml(editSiswa?.pin_akses || '123456')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status Siswa</label>
+                <select id="m-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                  ${['Aktif', 'Lulus', 'Pindah'].map(st => `<option value="${st}" ${(editSiswa?.status || 'Aktif') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Simpan Data</button>
+            </div>
+          </form>
+        `,
+        onMount: () => {
+          document.getElementById('m-cancel').addEventListener('click', closeModal);
+          document.getElementById('form-modal-siswa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+              nisn: document.getElementById('m-nisn').value.trim(),
+              nama_siswa: document.getElementById('m-nama').value.trim(),
+              kelas: parseInt(document.getElementById('m-kelas').value, 10),
+              nama_ortu: document.getElementById('m-ortu').value.trim(),
+              no_rekening_pip: document.getElementById('m-rek').value.trim(),
+              pin_akses: document.getElementById('m-pin').value.trim() || '123456',
+              status: document.getElementById('m-status').value
+            };
+            const ok = await saveSiswa(payload, editSiswa?.id || null);
+            if (ok) closeModal();
+          });
+        }
+      });
+    }
+
+    function openTutupBukuModal(siswaId) {
+      const siswa = state.siswa.find(s => s.id === siswaId);
+      if (!siswa) return;
+      const sum = getSiswaSummary(siswaId);
+      if (sum.saldo <= 0) return;
+
+      openModal({
+        title: 'Tutup Buku & Serah Terima Sisa Saldo',
+        maxWidth: 'max-w-md',
+        contentHtml: `
+          <form id="form-tutup-buku" class="space-y-3.5">
+            <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
+              Seluruh sisa saldo milik <b>${escapeHtml(siswa.nama_siswa)}</b> sebesar <b class="text-sm">${formatRupiah(sum.saldo)}</b> akan diserahkan kepada orang tua/wali sehingga saldo akhir menjadi <b>Rp 0</b>.
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Serah Terima</label>
+              <input type="date" id="tb-tgl" required value="${todayISO()}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penerima (Orang Tua/Wali)</label>
+              <input type="text" id="tb-penerima" required value="${escapeHtml(siswa.nama_ortu || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+              <input type="text" id="tb-ket" required value="Serah terima sisa saldo PIP (${siswa.status === 'Pindah' ? 'Pindah Sekolah' : 'Kelulusan Kelas 6'})" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="tb-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Serahkan & Cetak Bukti</button>
+            </div>
+          </form>
+        `,
+        onMount: () => {
+          document.getElementById('tb-cancel').addEventListener('click', closeModal);
+          document.getElementById('form-tutup-buku').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inserted = await insertTransaksiBulk([{
+              siswa_id: siswa.id,
+              tahap_id: null,
+              tanggal: document.getElementById('tb-tgl').value,
+              jenis: 'KELUAR',
+              kategori: 'Tutup Buku',
+              nominal: sum.saldo,
+              keterangan_penggunaan: document.getElementById('tb-ket').value.trim(),
+              penerima_dana: document.getElementById('tb-penerima').value.trim(),
+              kelas_saat_transaksi: siswa.kelas,
+              tahun_ajaran: state.pengaturan.tahun_ajaran_aktif || ''
+            }]);
+            if (inserted && inserted[0]) {
+              closeModal();
+              printKwitansi(inserted[0].id);
+            }
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 13. RENDER UTAMA & BINDING EVENT LISTENERS
+    // =========================================================================
+    function renderApp() {
+      const root = document.getElementById('app-root');
+      root.innerHTML = state.userRole ? renderMainShell() : renderLoginScreen();
+      lucide.createIcons({ root });
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // --- LOGIN EVENTS ---
+      const formAdmin = document.getElementById('form-login-admin');
+      if (formAdmin) {
+        formAdmin.addEventListener('submit', (e) => {
+          e.preventDefault();
+          handleLoginAdmin(document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
+        });
+      }
+
+      // Quick Login hanya aktif jika IS_PREVIEW === true
+      if (IS_PREVIEW) {
+        const qAdmin = document.getElementById('quick-login-admin');
+        if (qAdmin) qAdmin.addEventListener('click', () => handleLoginAdmin('admin@sekolah.sch.id', 'preview'));
+      }
+
+      // --- NAVIGATION & LOGOUT ---
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMenu = btn.dataset.nav;
+          state.mobileDrawerOpen = false;
+          renderApp();
+        });
+      });
+
+      const btnMore = document.getElementById('btn-mobile-more');
+      if (btnMore) btnMore.addEventListener('click', () => { state.mobileDrawerOpen = !state.mobileDrawerOpen; renderApp(); });
+
+      const drawerBackdrop = document.getElementById('mobile-drawer-backdrop');
+      if (drawerBackdrop) {
+        drawerBackdrop.addEventListener('click', (e) => {
+          if (e.target === drawerBackdrop) { state.mobileDrawerOpen = false; renderApp(); }
+        });
+      }
+
+      const btnOutD = document.getElementById('btn-logout-desktop');
+      if (btnOutD) btnOutD.addEventListener('click', handleLogout);
+      const btnOutM = document.getElementById('btn-logout-mobile');
+      if (btnOutM) btnOutM.addEventListener('click', handleLogout);
+
+      // --- SISWA PAGE EVENTS ---
+      document.querySelectorAll('[data-siswa-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { state.siswaTab = btn.dataset.siswaTab; renderApp(); });
+      });
+
+      const searchSiswa = document.getElementById('search-siswa');
+      if (searchSiswa) {
+        searchSiswa.addEventListener('input', (e) => {
+          state.siswaSearch = e.target.value;
+          renderApp();
+          const el = document.getElementById('search-siswa');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        });
+      }
+
+      const filterKelas = document.getElementById('filter-kelas-siswa');
+      if (filterKelas) filterKelas.addEventListener('change', (e) => { state.siswaKelasFilter = e.target.value; renderApp(); });
+
+      const btnAddSiswa = document.getElementById('btn-add-siswa');
+      if (btnAddSiswa) btnAddSiswa.addEventListener('click', () => openSiswaFormModal(null));
+
+      document.querySelectorAll('[data-edit-siswa]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = state.siswa.find(x => x.id === btn.dataset.editSiswa);
+          if (s) openSiswaFormModal(s);
+        });
+      });
+
+      document.querySelectorAll('[data-delete-siswa]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteSiswa;
+          const sum = getSiswaSummary(id);
+          if (sum.trxCount > 0) {
+            showToast('Siswa sudah memiliki riwayat transaksi sehingga tidak dapat dihapus permanen. Ubah statusnya ke Lulus/Pindah.', 'warning');
+            return;
+          }
+          openConfirmModal({
+            title: 'Hapus Data Siswa?',
+            message: 'Siswa ini belum memiliki transaksi PIP dan akan dihapus permanen dari database.',
+            confirmText: 'Ya, Hapus',
+            confirmClass: 'bg-rose-600 hover:bg-rose-700',
+            onConfirm: () => deleteSiswa(id)
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-open-mutasi]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mutasiSelectedSiswaId = btn.dataset.openMutasi;
+          state.activeMenu = 'mutasi';
+          renderApp();
+        });
+      });
+
+      const btnNaikKelas = document.getElementById('btn-naik-kelas');
+      if (btnNaikKelas) {
+        btnNaikKelas.addEventListener('click', () => {
+          openConfirmModal({
+            title: 'Konfirmasi Naik Kelas Massal',
+            message: 'Seluruh siswa aktif <b>Kelas 1 s.d. 5</b> akan dinaikkan 1 tingkat, dan siswa aktif <b>Kelas 6</b> akan diubah statusnya menjadi <b>Lulus (Arsip Alumni)</b>. Riwayat saldo PIP tetap aman. Lanjutkan?',
+            confirmText: 'Ya, Proses Naik Kelas',
+            confirmClass: 'bg-amber-600 hover:bg-amber-700',
+            onConfirm: executeNaikKelasMassal
+          });
+        });
+      }
+
+      const btnTplExcel = document.getElementById('btn-template-excel');
+      if (btnTplExcel) btnTplExcel.addEventListener('click', downloadTemplateExcel);
+
+      const btnExpSiswa = document.getElementById('btn-export-siswa');
+      if (btnExpSiswa) btnExpSiswa.addEventListener('click', exportSiswaExcel);
+
+      const inpImport = document.getElementById('input-import-excel');
+      if (inpImport) inpImport.addEventListener('change', (e) => { handleImportExcel(e.target.files[0]); e.target.value = ''; });
+
+      // --- PENERIMAAN PAGE EVENTS ---
+      const formTahap = document.getElementById('form-add-tahap');
+      if (formTahap) {
+        formTahap.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await saveTahap({
+            tahun_anggaran: parseInt(document.getElementById('tahap-tahun').value, 10),
+            tanggal_cair: document.getElementById('tahap-tanggal').value,
+            nama_tahap: document.getElementById('tahap-nama').value.trim(),
+            keterangan: document.getElementById('tahap-ket').value.trim()
+          });
+        });
+      }
+
+      document.querySelectorAll('[data-delete-tahap]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteTahap;
+          openConfirmModal({
+            title: 'Hapus Tahap Pencairan?',
+            message: 'Gelombang pencairan ini akan dihapus jika belum digunakan dalam transaksi.',
+            confirmText: 'Hapus',
+            confirmClass: 'bg-rose-600 hover:bg-rose-700',
+            onConfirm: () => deleteTahap(id)
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-quick-nom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('cair-nominal');
+          if (inp) inp.value = btn.dataset.quickNom;
+        });
+      });
+
+      const filterCair = document.getElementById('filter-cair-siswa');
+      if (filterCair) {
+        filterCair.addEventListener('input', (e) => {
+          const q = e.target.value.toLowerCase();
+          document.querySelectorAll('.cair-siswa-item').forEach(row => {
+            row.style.display = row.dataset.search.includes(q) ? '' : 'none';
+          });
+        });
+      }
+
+      const btnCheckAllCair = document.getElementById('btn-check-all-cair');
+      if (btnCheckAllCair) {
+        btnCheckAllCair.addEventListener('click', () => {
+          const visibleBoxes = Array.from(document.querySelectorAll('.cair-siswa-item'))
+            .filter(r => r.style.display !== 'none')
+            .map(r => r.querySelector('input[type="checkbox"]'));
+          const allChecked = visibleBoxes.every(c => c.checked);
+          visibleBoxes.forEach(c => { c.checked = !allChecked; });
+        });
+      }
+
+      const formCair = document.getElementById('form-pencairan-massal');
+      if (formCair) {
+        formCair.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const tahapId = document.getElementById('cair-tahap-id').value;
+          const tanggal = document.getElementById('cair-tanggal').value;
+          const nominal = Number(document.getElementById('cair-nominal').value);
+          const checkedIds = Array.from(document.querySelectorAll('input[name="cair_siswa_ids"]:checked')).map(c => c.value);
+
+          if (!tahapId) { showToast('Pilih tahap pencairan terlebih dahulu.', 'warning'); return; }
+          if (checkedIds.length === 0) { showToast('Centang minimal satu siswa penerima.', 'warning'); return; }
+
+          const tahapObj = state.tahap.find(t => t.id === tahapId);
+          const records = checkedIds.map(sid => {
+            const s = state.siswa.find(x => x.id === sid);
+            return {
+              siswa_id: sid,
+              tahap_id: tahapId,
+              tanggal,
+              jenis: 'MASUK',
+              kategori: 'Pencairan PIP',
+              nominal,
+              keterangan_penggunaan: `Pencairan ${tahapObj ? tahapObj.nama_tahap : 'PIP'}`,
+              penerima_dana: state.pengaturan.nama_pengelola || 'Pengelola PIP Sekolah',
+              kelas_saat_transaksi: s ? s.kelas : 1,
+              tahun_ajaran: state.pengaturan.tahun_ajaran_aktif || ''
+            };
+          });
+          await insertTransaksiBulk(records);
+        });
+      }
+
+      // --- PENGELUARAN PAGE EVENTS ---
+      document.querySelectorAll('[data-pengeluaran-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { state.pengeluaranTab = btn.dataset.pengeluaranTab; renderApp(); });
+      });
+
+      const selectTarik = document.getElementById('tarik-siswa-id');
+      if (selectTarik) {
+        selectTarik.addEventListener('change', (e) => {
+          const opt = e.target.selectedOptions[0];
+          const box = document.getElementById('tarik-saldo-box');
+          const val = document.getElementById('tarik-saldo-val');
+          const penerima = document.getElementById('tarik-penerima');
+          if (opt && opt.value) {
+            box.classList.remove('hidden');
+            val.textContent = formatRupiah(opt.dataset.saldo);
+            if (penerima && !penerima.value) penerima.value = opt.dataset.ortu || '';
+          } else {
+            box.classList.add('hidden');
+          }
+        });
+      }
+
+      const formTarik = document.getElementById('form-penarikan-ortu');
+      if (formTarik) {
+        formTarik.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const siswaId = document.getElementById('tarik-siswa-id').value;
+          const nominal = Number(document.getElementById('tarik-nominal').value);
+          const sum = getSiswaSummary(siswaId);
+          if (nominal > sum.saldo) {
+            showToast(`Penarikan ditolak! Nominal melebihi sisa saldo (${formatRupiah(sum.saldo)}).`, 'error');
+            return;
+          }
+          const s = state.siswa.find(x => x.id === siswaId);
+          const inserted = await insertTransaksiBulk([{
+            siswa_id: siswaId,
+            tahap_id: null,
+            tanggal: document.getElementById('tarik-tanggal').value,
+            jenis: 'KELUAR',
+            kategori: 'Penarikan Ortu',
+            nominal,
+            keterangan_penggunaan: document.getElementById('tarik-tujuan').value.trim(),
+            penerima_dana: document.getElementById('tarik-penerima').value.trim(),
+            kelas_saat_transaksi: s ? s.kelas : 1,
+            tahun_ajaran: state.pengaturan.tahun_ajaran_aktif || ''
+          }]);
+          if (inserted && inserted[0]) {
+            openConfirmModal({
+              title: 'Penarikan Berhasil Dicatat',
+              message: 'Apakah Anda ingin langsung mencetak <b>Kwitansi Bukti Penarikan</b> untuk ditandatangani orang tua?',
+              confirmText: 'Ya, Cetak Kwitansi',
+              confirmClass: 'bg-sky-600 hover:bg-sky-700',
+              onConfirm: () => printKwitansi(inserted[0].id)
+            });
+          }
+        });
+      }
+
+      const formBelanja = document.getElementById('form-belanja-kolektif');
+      if (formBelanja) {
+        formBelanja.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const tanggal = document.getElementById('bel-tanggal').value;
+          const barang = document.getElementById('bel-barang').value.trim();
+          const nominal = Number(document.getElementById('bel-nominal').value);
+          const checked = Array.from(document.querySelectorAll('input[name="bel_siswa_ids"]:checked'));
+          if (checked.length === 0) { showToast('Centang minimal satu siswa.', 'warning'); return; }
+
+          const kurang = checked.filter(c => Number(c.dataset.saldo) < nominal);
+          if (kurang.length > 0) {
+            showToast(`Ada ${kurang.length} siswa terpilih yang saldonya kurang dari ${formatRupiah(nominal)}. Periksa kembali pilihan Anda.`, 'error');
+            return;
+          }
+
+          const records = checked.map(c => {
+            const s = state.siswa.find(x => x.id === c.value);
+            return {
+              siswa_id: c.value,
+              tahap_id: null,
+              tanggal,
+              jenis: 'KELUAR',
+              kategori: 'Belanja Sekolah',
+              nominal,
+              keterangan_penggunaan: barang,
+              penerima_dana: state.pengaturan.nama_pengelola || 'Pengelola PIP Sekolah',
+              kelas_saat_transaksi: s ? s.kelas : 1,
+              tahun_ajaran: state.pengaturan.tahun_ajaran_aktif || ''
+            };
+          });
+          await insertTransaksiBulk(records);
+        });
+      }
+
+      document.querySelectorAll('[data-tutup-buku]').forEach(btn => {
+        btn.addEventListener('click', () => openTutupBukuModal(btn.dataset.tutupBuku));
+      });
+
+      // --- MUTASI PAGE EVENTS ---
+      const selMutasi = document.getElementById('select-mutasi-siswa');
+      if (selMutasi) selMutasi.addEventListener('change', (e) => { state.mutasiSelectedSiswaId = e.target.value; renderApp(); });
+
+      const btnPrintKartu = document.getElementById('btn-print-kartu');
+      if (btnPrintKartu) btnPrintKartu.addEventListener('click', () => printKartuKendali(state.mutasiSelectedSiswaId));
+
+      document.querySelectorAll('[data-print-kwitansi]').forEach(btn => {
+        btn.addEventListener('click', () => printKwitansi(btn.dataset.printKwitansi));
+      });
+
+      document.querySelectorAll('[data-delete-trx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteTrx;
+          openConfirmModal({
+            title: 'Hapus Riwayat Transaksi?',
+            message: 'Menghapus transaksi akan langsung menghitung ulang saldo siswa. Lanjutkan?',
+            confirmText: 'Ya, Hapus',
+            confirmClass: 'bg-rose-600 hover:bg-rose-700',
+            onConfirm: () => deleteTransaksi(id)
+          });
+        });
+      });
+
+      // --- LAPORAN PAGE EVENTS ---
+      const bindLap = (id, key) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', (e) => { state.laporanFilter[key] = e.target.value; renderApp(); });
+      };
+      bindLap('lap-mode', 'mode');
+      bindLap('lap-status', 'status');
+      bindLap('lap-kelas', 'kelas');
+      bindLap('lap-ta', 'tahun_ajaran');
+      bindLap('lap-tahap', 'tahap_id');
+
+      const btnExpLap = document.getElementById('btn-export-laporan');
+      if (btnExpLap) btnExpLap.addEventListener('click', exportLaporanExcel);
+      const btnPrtLap = document.getElementById('btn-print-laporan');
+      if (btnPrtLap) btnPrtLap.addEventListener('click', printLaporan);
+
+      // --- PENGATURAN & BACKUP EVENTS ---
+      const formSet = document.getElementById('form-pengaturan');
+      if (formSet) {
+        formSet.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await savePengaturan({
+            nama_sekolah: document.getElementById('set-nama-sekolah').value.trim(),
+            npsn: document.getElementById('set-npsn').value.trim(),
+            alamat: document.getElementById('set-alamat').value.trim(),
+            tahun_ajaran_aktif: document.getElementById('set-ta').value.trim(),
+            nama_kepsek: document.getElementById('set-kepsek').value.trim(),
+            nip_kepsek: document.getElementById('set-nip-kepsek').value.trim(),
+            nama_pengelola: document.getElementById('set-pengelola').value.trim(),
+            nip_pengelola: document.getElementById('set-nip-pengelola').value.trim()
+          });
+        });
+      }
+
+      const btnBackup = document.getElementById('btn-backup-json');
+      if (btnBackup) btnBackup.addEventListener('click', exportBackupJSON);
+
+      const inpRestore = document.getElementById('input-restore-json');
+      if (inpRestore) inpRestore.addEventListener('change', (e) => { handleRestoreJSON(e.target.files[0]); e.target.value = ''; });
+    }
+
+    // =========================================================================
+    // 14. INISIALISASI APLIKASI
+    // =========================================================================
+    checkInitialSession();
+  </script>
+</body>
+</html>
