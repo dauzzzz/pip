@@ -380,6 +380,18 @@
       return new Date(d.getTime() - offset).toISOString().split('T')[0];
     }
 
+    function formatTanggalDMY(tgl) {
+      if (!tgl) return '';
+      const str = String(tgl).trim();
+      const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      return str;
+    }
+
+    function todayDMY() {
+      return formatTanggalDMY(todayISO());
+    }
+
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -390,19 +402,20 @@
         .replace(/'/g, '&#039;');
     }
 
-    function generateUUID() {
-      if (crypto && crypto.randomUUID) return crypto.randomUUID();
-      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    function generatePreviewId(prefix = 'prev') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     }
 
-    /** Menampilkan notifikasi Toast melayang */
-    function showToast(message, type = 'success') {
+    /** Menampilkan notifikasi Toast melayang tanpa menggunakan alert() */
+    function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const colors = {
+      if (!container) return;
+
+      const styles = {
         success: 'bg-emerald-600 text-white border-emerald-500',
         error: 'bg-rose-600 text-white border-rose-500',
         warning: 'bg-amber-500 text-white border-amber-400',
-        info: 'bg-sky-600 text-white border-sky-500'
+        info: 'bg-slate-800 text-white border-slate-700'
       };
       const icons = {
         success: 'check-circle-2',
@@ -410,169 +423,93 @@
         warning: 'alert-triangle',
         info: 'info'
       };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 translate-y-0 opacity-100 ${colors[type] || colors.info}`;
-      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      lucide.createIcons({ root: el });
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span class="flex-1 leading-relaxed">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      if (window.lucide) lucide.createIcons({ root: toast });
+
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 3600);
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
     }
 
-    /** Membuka Modal Custom */
+    /** Membuka Modal Global Glassmorphism */
     function openModal({ title, contentHtml, maxWidth = 'max-w-lg', onMount = null }) {
-      const root = document.getElementById('modal-root');
-      root.className = 'fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm pointer-events-auto';
-      root.innerHTML = `
-        <div class="glass-nav w-full ${maxWidth} rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 bg-white/60">
-            <h3 class="text-base font-bold text-slate-900">${escapeHtml(title)}</h3>
-            <button type="button" id="modal-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-              <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.classList.remove('pointer-events-none');
+      modalRoot.innerHTML = `
+        <div id="global-modal-backdrop" class="fixed inset-0 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div class="glass-nav bg-white w-full ${maxWidth} rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 shrink-0">
+              <h3 class="text-sm md:text-base font-extrabold text-slate-900">${escapeHtml(title)}</h3>
+              <button type="button" id="global-modal-close" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-1">
+              ${contentHtml}
+            </div>
           </div>
-          <div id="modal-body" class="p-5 overflow-y-auto flex-1">${contentHtml}</div>
         </div>
       `;
-      lucide.createIcons({ root });
-      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
-      root.addEventListener('click', (e) => {
-        if (e.target === root) closeModal();
-      });
-      if (typeof onMount === 'function') onMount(root);
+      if (window.lucide) lucide.createIcons({ root: modalRoot });
+
+      const closeBtn = document.getElementById('global-modal-close');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+      const backdrop = document.getElementById('global-modal-backdrop');
+      if (backdrop) {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeModal();
+        });
+      }
+
+      if (typeof onMount === 'function') onMount();
     }
 
+    /** Menutup Modal Global */
     function closeModal() {
-      const root = document.getElementById('modal-root');
-      root.innerHTML = '';
-      root.className = 'fixed inset-0 z-[1000000] pointer-events-none';
+      const modalRoot = document.getElementById('modal-root');
+      if (!modalRoot) return;
+      modalRoot.innerHTML = '';
+      modalRoot.classList.add('pointer-events-none');
     }
 
-    /** Dialog Konfirmasi pengganti confirm() */
+    /** Modal Konfirmasi Kustom (Pengganti confirm()) */
     function openConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', confirmClass = 'bg-emerald-600 hover:bg-emerald-700', onConfirm }) {
       openModal({
         title,
         maxWidth: 'max-w-md',
         contentHtml: `
-          <p class="text-sm text-slate-600 leading-relaxed mb-5">${message}</p>
-          <div class="flex items-center justify-end gap-2.5">
-            <button type="button" id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-            <button type="button" id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-sm transition ${confirmClass}">${escapeHtml(confirmText)}</button>
+          <div class="space-y-4">
+            <p class="text-xs md:text-sm text-slate-600 leading-relaxed">${message}</p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" id="confirm-modal-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">Batal</button>
+              <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm transition ${confirmClass}">${escapeHtml(confirmText)}</button>
+            </div>
           </div>
         `,
         onMount: () => {
-          document.getElementById('confirm-cancel').addEventListener('click', closeModal);
-          document.getElementById('confirm-ok').addEventListener('click', async () => {
+          document.getElementById('confirm-modal-cancel').addEventListener('click', closeModal);
+          document.getElementById('confirm-modal-ok').addEventListener('click', async () => {
             closeModal();
-            if (onConfirm) await onConfirm();
+            if (typeof onConfirm === 'function') await onConfirm();
           });
         }
       });
     }
 
     // =========================================================================
-    // 5. KALKULASI KEUANGAN PIP
+    // 5. AUTENTIKASI (SUPABASE AUTH ADMIN) & MUAT DATA
     // =========================================================================
-    function getSiswaSummary(siswaId) {
-      let masuk = 0;
-      let keluar = 0;
-      let trxCount = 0;
-      for (const t of state.transaksi) {
-        if (t.siswa_id === siswaId) {
-          trxCount++;
-          const nom = Number(t.nominal) || 0;
-          if (t.jenis === 'MASUK') masuk += nom;
-          else keluar += nom;
-        }
-      }
-      return { masuk, keluar, saldo: masuk - keluar, trxCount };
-    }
-
-    function getGlobalStats() {
-      const activeIds = new Set(state.siswa.filter(s => s.status === 'Aktif').map(s => s.id));
-      let totalMasuk = 0;
-      let totalBelanja = 0;
-      let totalPenarikanOrtu = 0;
-      let totalTutupBuku = 0;
-      let saldoAktif = 0;
-
-      for (const t of state.transaksi) {
-        const nom = Number(t.nominal) || 0;
-        if (t.jenis === 'MASUK') {
-          totalMasuk += nom;
-          if (activeIds.has(t.siswa_id)) saldoAktif += nom;
-        } else {
-          if (t.kategori === 'Belanja Sekolah') totalBelanja += nom;
-          else if (t.kategori === 'Tutup Buku') totalTutupBuku += nom;
-          else totalPenarikanOrtu += nom;
-          if (activeIds.has(t.siswa_id)) saldoAktif -= nom;
-        }
-      }
-
-      const totalKeluar = totalBelanja + totalPenarikanOrtu + totalTutupBuku;
-      const totalKasSekolah = totalMasuk - totalKeluar;
-      return { totalMasuk, totalBelanja, totalPenarikanOrtu, totalTutupBuku, totalKeluar, saldoAktif, totalKasSekolah };
-    }
-
-    function getDistinctTahunAjaran() {
-      const set = new Set();
-      if (state.pengaturan.tahun_ajaran_aktif) set.add(state.pengaturan.tahun_ajaran_aktif);
-      state.transaksi.forEach(t => { if (t.tahun_ajaran) set.add(t.tahun_ajaran); });
-      return Array.from(set).sort().reverse();
-    }
-
-    // =========================================================================
-    // 6. DATA LAYER (SUPABASE REAL vs PREVIEW MEMORY)
-    // =========================================================================
-    async function loadAllData() {
-      state.isLoading = true;
-      renderApp();
-
-      try {
-        if (IS_PREVIEW) {
-          if (state.siswa.length === 0 && !state.pengaturan.nama_sekolah) {
-            initPreviewDummyData();
-          }
-          state.isLoading = false;
-          renderApp();
-          return;
-        }
-
-        // Mode Produksi (IS_PREVIEW === false): 100% Query Real ke Supabase
-        const [resPengaturan, resTahap] = await Promise.all([
-          supabase.from('pip_pengaturan').select('*').limit(1).maybeSingle(),
-          supabase.from('pip_tahap').select('*').order('tanggal_cair', { ascending: false })
-        ]);
-
-        if (resPengaturan.error) throw resPengaturan.error;
-        if (resTahap.error) throw resTahap.error;
-
-        if (resPengaturan.data) {
-          state.pengaturan = resPengaturan.data;
-        }
-        state.tahap = resTahap.data || [];
-
-        const [resSiswa, resTrx] = await Promise.all([
-          supabase.from('pip_siswa').select('*').order('kelas', { ascending: true }).order('nama_siswa', { ascending: true }),
-          supabase.from('pip_transaksi').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false })
-        ]);
-        if (resSiswa.error) throw resSiswa.error;
-        if (resTrx.error) throw resTrx.error;
-        state.siswa = resSiswa.data || [];
-        state.transaksi = resTrx.data || [];
-      } catch (err) {
-        console.error('Load Data Error:', err);
-        showToast('Gagal memuat data: ' + (err.message || 'Periksa koneksi Supabase'), 'error');
-      } finally {
-        state.isLoading = false;
-        renderApp();
-      }
-    }
-
-    // --- AUTHENTICATION (KHUSUS ADMIN / PENGELOLA PIP SEKOLAH VIA SUPABASE AUTH) ---
     async function checkInitialSession() {
       if (IS_PREVIEW) {
         initPreviewDummyData();
@@ -581,60 +518,65 @@
       }
 
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session && session.user) {
+        state.isLoading = true;
+        renderApp();
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (data?.session?.user) {
           state.userRole = 'admin';
-          state.authUser = session.user;
-          state.activeMenu = 'dashboard';
+          state.authUser = data.session.user;
           await loadAllData();
-          return;
+        } else {
+          state.isLoading = false;
+          renderApp();
         }
       } catch (err) {
-        console.error('Session check error:', err);
+        state.isLoading = false;
+        showToast('Gagal memeriksa sesi login: ' + err.message, 'error');
+        renderApp();
       }
-      renderApp();
     }
 
     async function handleLoginAdmin(email, password) {
-      if (!email || !password) {
-        showToast('Email dan kata sandi wajib diisi.', 'warning');
+      if (IS_PREVIEW) {
+        initPreviewDummyData();
+        state.userRole = 'admin';
+        state.authUser = { email: email || 'admin@sekolah.sch.id' };
+        showToast('Berhasil masuk sebagai Admin (Mode Preview).', 'success');
+        renderApp();
         return;
       }
-      state.isLoading = true;
-      renderApp();
-      try {
-        if (IS_PREVIEW) {
-          state.userRole = 'admin';
-          state.authUser = { email };
-          state.activeMenu = 'dashboard';
-          showToast('Berhasil masuk sebagai Admin (Mode Preview).', 'success');
-          await loadAllData();
-          return;
-        }
 
+      try {
+        state.isLoading = true;
+        renderApp();
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         state.userRole = 'admin';
         state.authUser = data.user;
-        state.activeMenu = 'dashboard';
-        showToast('Selamat datang, Admin Pengelola PIP.', 'success');
+        showToast('Login berhasil. Memuat data PIP sekolah...', 'success');
         await loadAllData();
       } catch (err) {
         state.isLoading = false;
+        showToast('Login gagal: ' + err.message, 'error');
         renderApp();
-        showToast('Login Admin gagal: ' + (err.message || 'Email atau password salah'), 'error');
       }
     }
 
     async function handleLogout() {
       try {
-        if (!IS_PREVIEW && state.userRole === 'admin') {
+        if (!IS_PREVIEW && supabase) {
           await supabase.auth.signOut();
         }
         state.userRole = null;
         state.authUser = null;
         state.activeMenu = 'dashboard';
         state.mobileDrawerOpen = false;
+        if (!IS_PREVIEW) {
+          state.siswa = [];
+          state.tahap = [];
+          state.transaksi = [];
+        }
         showToast('Anda telah keluar dari aplikasi.', 'info');
         renderApp();
       } catch (err) {
@@ -642,20 +584,132 @@
       }
     }
 
-    // --- CRUD OPERATIONS ---
+    async function loadAllData() {
+      if (IS_PREVIEW) {
+        renderApp();
+        return;
+      }
+      try {
+        state.isLoading = true;
+        renderApp();
+        const [resSet, resSiswa, resTahap, resTrx] = await Promise.all([
+          supabase.from('pip_pengaturan').select('*').eq('id', 1).maybeSingle(),
+          supabase.from('pip_siswa').select('*').order('kelas', { ascending: true }).order('nama_siswa', { ascending: true }),
+          supabase.from('pip_tahap').select('*').order('tanggal_cair', { ascending: false }),
+          supabase.from('pip_transaksi').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false })
+        ]);
+
+        if (resSet.error) throw resSet.error;
+        if (resSiswa.error) throw resSiswa.error;
+        if (resTahap.error) throw resTahap.error;
+        if (resTrx.error) throw resTrx.error;
+
+        if (resSet.data) state.pengaturan = resSet.data;
+        state.siswa = resSiswa.data || [];
+        state.tahap = resTahap.data || [];
+        state.transaksi = resTrx.data || [];
+      } catch (err) {
+        showToast('Gagal memuat data dari Supabase: ' + err.message, 'error');
+      } finally {
+        state.isLoading = false;
+        renderApp();
+      }
+    }
+
+    // =========================================================================
+    // 6. PERHITUNGAN SALDO & OPERASI CRUD DATABASE
+    // =========================================================================
+    function getSiswaSummary(siswaId) {
+      let masuk = 0;
+      let keluar = 0;
+      let trxCount = 0;
+      for (const t of state.transaksi) {
+        if (t.siswa_id !== siswaId) continue;
+        trxCount++;
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') masuk += nom;
+        else keluar += nom;
+      }
+      return { masuk, keluar, saldo: masuk - keluar, trxCount };
+    }
+
+    function getGlobalStats() {
+      let totalMasuk = 0;
+      let totalBelanja = 0;
+      let totalPenarikanOrtu = 0;
+      let totalTutupBuku = 0;
+
+      for (const t of state.transaksi) {
+        const nom = Number(t.nominal) || 0;
+        if (t.jenis === 'MASUK') {
+          totalMasuk += nom;
+        } else {
+          if (t.kategori === 'Belanja Sekolah') totalBelanja += nom;
+          else if (t.kategori === 'Tutup Buku') totalTutupBuku += nom;
+          else totalPenarikanOrtu += nom;
+        }
+      }
+
+      const totalKeluar = totalBelanja + totalPenarikanOrtu + totalTutupBuku;
+      const totalKasSekolah = totalMasuk - totalKeluar;
+      const saldoAktif = state.siswa
+        .filter(s => s.status === 'Aktif')
+        .reduce((acc, s) => acc + getSiswaSummary(s.id).saldo, 0);
+
+      return {
+        totalMasuk,
+        totalBelanja,
+        totalPenarikanOrtu,
+        totalTutupBuku,
+        saldoAktif,
+        totalKasSekolah
+      };
+    }
+
+    function getDistinctTahunAjaran() {
+      const set = new Set();
+      if (state.pengaturan.tahun_ajaran_aktif) set.add(state.pengaturan.tahun_ajaran_aktif);
+      for (const t of state.transaksi) {
+        if (t.tahun_ajaran) set.add(t.tahun_ajaran);
+      }
+      return Array.from(set).sort().reverse();
+    }
+
+    async function savePengaturan(payload) {
+      try {
+        const row = { id: 1, ...payload, updated_at: new Date().toISOString() };
+        if (IS_PREVIEW) {
+          state.pengaturan = row;
+          showToast('Pengaturan sekolah disimpan (Mode Preview).', 'success');
+          renderApp();
+          return;
+        }
+        const { error } = await supabase.from('pip_pengaturan').upsert([row], { onConflict: 'id' });
+        if (error) throw error;
+        state.pengaturan = row;
+        showToast('Pengaturan sekolah berhasil diperbarui.', 'success');
+        renderApp();
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      }
+    }
+
     async function saveSiswa(payload, editId = null) {
       try {
+        const dup = state.siswa.find(s => String(s.nisn).trim() === String(payload.nisn).trim() && s.id !== editId);
+        if (dup) {
+          showToast(`NISN ${payload.nisn} sudah terdaftar atas nama ${dup.nama_siswa}.`, 'error');
+          return false;
+        }
+
         if (IS_PREVIEW) {
           if (editId) {
-            const idx = state.siswa.findIndex(s => s.id === editId);
-            if (idx > -1) state.siswa[idx] = { ...state.siswa[idx], ...payload };
+            state.siswa = state.siswa.map(s => s.id === editId ? { ...s, ...payload } : s);
+            showToast('Data siswa diperbarui (Mode Preview).', 'success');
           } else {
-            if (state.siswa.some(s => s.nisn === payload.nisn)) {
-              throw new Error('NISN sudah terdaftar.');
-            }
-            state.siswa.push({ id: generateUUID(), ...payload, created_at: new Date().toISOString() });
+            state.siswa.push({ id: generatePreviewId('prev-s'), ...payload, created_at: new Date().toISOString() });
+            showToast('Siswa baru ditambahkan (Mode Preview).', 'success');
           }
-          showToast(editId ? 'Data siswa diperbarui.' : 'Siswa baru berhasil ditambahkan.', 'success');
           renderApp();
           return true;
         }
@@ -663,113 +717,110 @@
         if (editId) {
           const { error } = await supabase.from('pip_siswa').update(payload).eq('id', editId);
           if (error) throw error;
+          showToast('Data siswa berhasil diperbarui.', 'success');
         } else {
           const { error } = await supabase.from('pip_siswa').insert([payload]);
           if (error) throw error;
+          showToast('Siswa baru berhasil ditambahkan.', 'success');
         }
-        showToast(editId ? 'Data siswa diperbarui.' : 'Siswa baru berhasil ditambahkan.', 'success');
         await loadAllData();
         return true;
       } catch (err) {
-        showToast('Gagal menyimpan siswa: ' + err.message, 'error');
+        showToast('Gagal menyimpan data siswa: ' + err.message, 'error');
         return false;
       }
     }
 
-    async function deleteSiswa(siswaId) {
-      const summary = getSiswaSummary(siswaId);
-      if (summary.trxCount > 0) {
-        showToast('Penghapusan diblokir! Siswa ini sudah memiliki riwayat transaksi PIP. Ubah statusnya menjadi Lulus/Pindah.', 'warning');
-        return;
-      }
+    async function deleteSiswa(id) {
       try {
+        const sum = getSiswaSummary(id);
+        if (sum.trxCount > 0) {
+          showToast('Penghapusan diblokir karena siswa sudah memiliki riwayat transaksi.', 'warning');
+          return;
+        }
         if (IS_PREVIEW) {
-          state.siswa = state.siswa.filter(s => s.id !== siswaId);
-          showToast('Data siswa berhasil dihapus.', 'success');
+          state.siswa = state.siswa.filter(s => s.id !== id);
+          showToast('Data siswa dihapus (Mode Preview).', 'success');
           renderApp();
           return;
         }
-        const { error } = await supabase.from('pip_siswa').delete().eq('id', siswaId);
+        const { error } = await supabase.from('pip_siswa').delete().eq('id', id);
         if (error) throw error;
-        showToast('Data siswa berhasil dihapus.', 'success');
+        showToast('Data siswa berhasil dihapus permanen.', 'success');
         await loadAllData();
       } catch (err) {
-        showToast('Tidak dapat menghapus siswa: ' + err.message, 'error');
+        showToast('Gagal menghapus siswa: ' + err.message, 'error');
       }
     }
 
     async function executeNaikKelasMassal() {
-      const aktifSiswa = state.siswa.filter(s => s.status === 'Aktif');
-      if (aktifSiswa.length === 0) {
-        showToast('Tidak ada siswa berstatus Aktif untuk dinaikkan kelas.', 'warning');
-        return;
-      }
       try {
+        const aktif = state.siswa.filter(s => s.status === 'Aktif');
+        if (aktif.length === 0) {
+          showToast('Tidak ada siswa berstatus Aktif untuk dinaikkan kelas.', 'warning');
+          return;
+        }
+
         if (IS_PREVIEW) {
           state.siswa = state.siswa.map(s => {
             if (s.status !== 'Aktif') return s;
             if (Number(s.kelas) >= 6) return { ...s, status: 'Lulus' };
             return { ...s, kelas: Number(s.kelas) + 1 };
           });
-          showToast('Naik kelas massal berhasil diproses.', 'success');
+          showToast('Naik kelas massal berhasil diproses (Mode Preview).', 'success');
           renderApp();
           return;
         }
 
-        const kelas6Ids = aktifSiswa.filter(s => Number(s.kelas) >= 6).map(s => s.id);
-        if (kelas6Ids.length > 0) {
-          const { error } = await supabase.from('pip_siswa').update({ status: 'Lulus' }).in('id', kelas6Ids);
-          if (error) throw error;
-        }
+        // Proses berurutan dari kelas 6 turun ke kelas 1 agar tidak saling menimpa
+        const { error: errLulus } = await supabase.from('pip_siswa').update({ status: 'Lulus' }).eq('status', 'Aktif').eq('kelas', 6);
+        if (errLulus) throw errLulus;
+
         for (let k = 5; k >= 1; k--) {
-          const ids = aktifSiswa.filter(s => Number(s.kelas) === k).map(s => s.id);
-          if (ids.length > 0) {
-            const { error } = await supabase.from('pip_siswa').update({ kelas: k + 1 }).in('id', ids);
-            if (error) throw error;
-          }
+          const { error: errNaik } = await supabase.from('pip_siswa').update({ kelas: k + 1 }).eq('status', 'Aktif').eq('kelas', k);
+          if (errNaik) throw errNaik;
         }
-        showToast('Kenaikan kelas & kelulusan kelas 6 berhasil diproses.', 'success');
+
+        showToast('Kenaikan kelas massal & kelulusan kelas 6 berhasil diproses.', 'success');
         await loadAllData();
       } catch (err) {
-        showToast('Gagal naik kelas massal: ' + err.message, 'error');
+        showToast('Gagal memproses naik kelas massal: ' + err.message, 'error');
       }
     }
 
     async function saveTahap(payload) {
       try {
         if (IS_PREVIEW) {
-          state.tahap.unshift({ id: generateUUID(), ...payload, created_at: new Date().toISOString() });
-          showToast('Gelombang pencairan PIP ditambahkan.', 'success');
-          renderApp();
-          return true;
-        }
-        const { error } = await supabase.from('pip_tahap').insert([payload]);
-        if (error) throw error;
-        showToast('Gelombang pencairan PIP ditambahkan.', 'success');
-        await loadAllData();
-        return true;
-      } catch (err) {
-        showToast('Gagal menyimpan tahap: ' + err.message, 'error');
-        return false;
-      }
-    }
-
-    async function deleteTahap(tahapId) {
-      const used = state.transaksi.some(t => t.tahap_id === tahapId);
-      if (used) {
-        showToast('Tahap tidak dapat dihapus karena sudah dipakai dalam transaksi pencairan.', 'warning');
-        return;
-      }
-      try {
-        if (IS_PREVIEW) {
-          state.tahap = state.tahap.filter(t => t.id !== tahapId);
-          showToast('Tahap berhasil dihapus.', 'success');
+          state.tahap.unshift({ id: generatePreviewId('prev-t'), ...payload, created_at: new Date().toISOString() });
+          showToast('Gelombang pencairan ditambahkan (Mode Preview).', 'success');
           renderApp();
           return;
         }
-        const { error } = await supabase.from('pip_tahap').delete().eq('id', tahapId);
+        const { error } = await supabase.from('pip_tahap').insert([payload]);
         if (error) throw error;
-        showToast('Tahap berhasil dihapus.', 'success');
+        showToast('Gelombang pencairan baru berhasil disimpan.', 'success');
+        await loadAllData();
+      } catch (err) {
+        showToast('Gagal menyimpan tahap pencairan: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteTahap(id) {
+      try {
+        const used = state.transaksi.some(t => t.tahap_id === id);
+        if (used) {
+          showToast('Tahap ini tidak bisa dihapus karena sudah digunakan dalam riwayat transaksi.', 'warning');
+          return;
+        }
+        if (IS_PREVIEW) {
+          state.tahap = state.tahap.filter(t => t.id !== id);
+          showToast('Tahap pencairan dihapus (Mode Preview).', 'success');
+          renderApp();
+          return;
+        }
+        const { error } = await supabase.from('pip_tahap').delete().eq('id', id);
+        if (error) throw error;
+        showToast('Tahap pencairan berhasil dihapus.', 'success');
         await loadAllData();
       } catch (err) {
         showToast('Gagal menghapus tahap: ' + err.message, 'error');
@@ -777,58 +828,45 @@
     }
 
     async function insertTransaksiBulk(records) {
-      if (!records || records.length === 0) return false;
+      if (!Array.isArray(records) || records.length === 0) return null;
       try {
         if (IS_PREVIEW) {
-          const withIds = records.map(r => ({ id: generateUUID(), ...r, created_at: new Date().toISOString() }));
-          state.transaksi = [...withIds, ...state.transaksi];
-          showToast(`${records.length} transaksi berhasil dicatat.`, 'success');
+          const inserted = records.map(r => ({
+            id: generatePreviewId('prev-tr'),
+            ...r,
+            created_at: new Date().toISOString()
+          }));
+          state.transaksi = [...inserted, ...state.transaksi];
+          showToast(`${inserted.length} transaksi PIP berhasil dicatat (Mode Preview).`, 'success');
           renderApp();
-          return withIds;
+          return inserted;
         }
+
         const { data, error } = await supabase.from('pip_transaksi').insert(records).select();
         if (error) throw error;
-        showToast(`${records.length} transaksi berhasil dicatat ke database.`, 'success');
+        showToast(`${records.length} transaksi PIP berhasil disimpan ke database.`, 'success');
         await loadAllData();
-        return data;
+        return data || [];
       } catch (err) {
         showToast('Gagal mencatat transaksi: ' + err.message, 'error');
-        return false;
+        return null;
       }
     }
 
-    async function deleteTransaksi(trxId) {
+    async function deleteTransaksi(id) {
       try {
         if (IS_PREVIEW) {
-          state.transaksi = state.transaksi.filter(t => t.id !== trxId);
-          showToast('Transaksi berhasil dihapus.', 'success');
+          state.transaksi = state.transaksi.filter(t => t.id !== id);
+          showToast('Transaksi dihapus (Mode Preview).', 'success');
           renderApp();
           return;
         }
-        const { error } = await supabase.from('pip_transaksi').delete().eq('id', trxId);
+        const { error } = await supabase.from('pip_transaksi').delete().eq('id', id);
         if (error) throw error;
-        showToast('Transaksi berhasil dihapus.', 'success');
+        showToast('Riwayat transaksi berhasil dihapus.', 'success');
         await loadAllData();
       } catch (err) {
         showToast('Gagal menghapus transaksi: ' + err.message, 'error');
-      }
-    }
-
-    async function savePengaturan(payload) {
-      try {
-        if (IS_PREVIEW) {
-          state.pengaturan = { ...state.pengaturan, ...payload };
-          showToast('Pengaturan sekolah berhasil disimpan.', 'success');
-          renderApp();
-          return;
-        }
-        const record = { id: state.pengaturan.id || 1, ...payload, updated_at: new Date().toISOString() };
-        const { error } = await supabase.from('pip_pengaturan').upsert([record], { onConflict: 'id' });
-        if (error) throw error;
-        showToast('Pengaturan sekolah berhasil disimpan ke database.', 'success');
-        await loadAllData();
-      } catch (err) {
-        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
       }
     }
 
@@ -836,7 +874,7 @@
     // 7. IMPORT / EXPORT EXCEL (SHEETJS) & BACKUP / RESTORE JSON
     // =========================================================================
 
-    /** Mengunduh template Excel untuk import data siswa penerima PIP */
+    /** Mengunduh template Excel untuk import master Data Siswa */
     function downloadTemplateExcel() {
       try {
         if (typeof XLSX === 'undefined') {
@@ -845,25 +883,36 @@
         }
         const sampleRows = [
           {
-            NISN: '0154321099',
-            'Nama Siswa': 'Contoh Nama Siswa',
-            Kelas: 4,
-            'Nama Orang Tua': 'Nama Orang Tua/Wali',
-            'No Rekening PIP': '1234-01-000999-50-1',
+            NISN: '0154321001',
+            'Nama Siswa': 'Ahmad Fauzan',
+            Kelas: 5,
+            'Nama Ortu': 'Budi Santoso',
+            'No Rekening PIP': '1234-01-000123-50-1',
+            'PIN Akses': '123456',
+            Status: 'Aktif'
+          },
+          {
+            NISN: '0144321002',
+            'Nama Siswa': 'Nabila Putri',
+            Kelas: 6,
+            'Nama Ortu': 'Sri Wahyuni',
+            'No Rekening PIP': '1234-01-000456-50-2',
+            'PIN Akses': '123456',
             Status: 'Aktif'
           }
         ];
         const ws = XLSX.utils.json_to_sheet(sampleRows);
+        ws['!cols'] = [{ wch: 16 }, { wch: 26 }, { wch: 8 }, { wch: 24 }, { wch: 24 }, { wch: 12 }, { wch: 10 }];
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa_PIP');
         XLSX.writeFile(wb, 'Template_Import_Siswa_PIP.xlsx');
-        showToast('Template Excel berhasil diunduh.', 'success');
+        showToast('Template Excel Data Siswa berhasil diunduh.', 'success');
       } catch (err) {
         showToast('Gagal membuat template Excel: ' + err.message, 'error');
       }
     }
 
-    /** Mengekspor seluruh data siswa beserta ringkasan saldo ke Excel */
+    /** Mengekspor seluruh master Data Siswa beserta ringkasan saldo ke Excel */
     function exportSiswaExcel() {
       try {
         if (typeof XLSX === 'undefined') {
@@ -878,11 +927,11 @@
           const sum = getSiswaSummary(s.id);
           return {
             No: idx + 1,
-            NISN: s.nisn || '',
-            'Nama Siswa': s.nama_siswa || '',
+            NISN: s.nisn,
+            'Nama Siswa': s.nama_siswa,
             Kelas: s.kelas,
-            Status: s.status || 'Aktif',
-            'Nama Orang Tua': s.nama_ortu || '',
+            Status: s.status,
+            'Nama Ortu': s.nama_ortu || '',
             'No Rekening PIP': s.no_rekening_pip || '',
             'Total Masuk (Rp)': sum.masuk,
             'Total Keluar (Rp)': sum.keluar,
@@ -899,7 +948,7 @@
       }
     }
 
-    /** Mengimpor daftar siswa penerima PIP dari file Excel (.xlsx/.xls/.csv) */
+    /** Mengimpor master Data Siswa secara massal dari file Excel */
     async function handleImportExcel(file) {
       if (!file) return;
       try {
@@ -917,59 +966,333 @@
           return;
         }
 
-        const parsed = [];
+        const records = [];
         for (const r of rawRows) {
           const nisn = String(r.NISN ?? r.nisn ?? '').trim();
           const nama = String(r['Nama Siswa'] ?? r.nama_siswa ?? r.Nama ?? '').trim();
-          const kelasRaw = parseInt(r.Kelas ?? r.kelas ?? 1, 10);
-          const kelas = (kelasRaw >= 1 && kelasRaw <= 6) ? kelasRaw : 1;
-          const ortu = String(r['Nama Orang Tua'] ?? r.nama_ortu ?? r['Orang Tua'] ?? '').trim();
-          const rek = String(r['No Rekening PIP'] ?? r.no_rekening_pip ?? r.Rekening ?? '').trim();
+          if (!nisn || !nama) continue;
+
+          const kelasNum = parseInt(r.Kelas ?? r.kelas ?? 1, 10);
+          const kelas = isNaN(kelasNum) ? 1 : Math.min(6, Math.max(1, kelasNum));
           const statusRaw = String(r.Status ?? r.status ?? 'Aktif').trim();
           const status = ['Aktif', 'Lulus', 'Pindah'].includes(statusRaw) ? statusRaw : 'Aktif';
 
-          if (nisn && nama) {
-            parsed.push({
-              nisn,
-              nama_siswa: nama,
-              kelas,
-              nama_ortu: ortu,
-              no_rekening_pip: rek,
-              pin_akses: '123456',
-              status
-            });
-          }
+          records.push({
+            nisn,
+            nama_siswa: nama,
+            kelas,
+            nama_ortu: String(r['Nama Ortu'] ?? r.nama_ortu ?? r['Orang Tua'] ?? '').trim(),
+            no_rekening_pip: String(r['No Rekening PIP'] ?? r.no_rekening_pip ?? r['No Rekening'] ?? '').trim(),
+            pin_akses: String(r['PIN Akses'] ?? r.pin_akses ?? '123456').trim() || '123456',
+            status
+          });
         }
 
-        if (parsed.length === 0) {
-          showToast('Tidak ada baris valid (wajib memiliki kolom NISN dan Nama Siswa).', 'warning');
+        if (records.length === 0) {
+          showToast('Tidak ditemukan baris siswa valid (pastikan kolom NISN & Nama Siswa terisi).', 'warning');
           return;
         }
 
         if (IS_PREVIEW) {
           let added = 0;
           let updated = 0;
-          for (const item of parsed) {
-            const idx = state.siswa.findIndex(s => s.nisn === item.nisn);
-            if (idx > -1) {
-              state.siswa[idx] = { ...state.siswa[idx], ...item };
+          for (const rec of records) {
+            const idx = state.siswa.findIndex(s => s.nisn === rec.nisn);
+            if (idx >= 0) {
+              state.siswa[idx] = { ...state.siswa[idx], ...rec };
               updated++;
             } else {
-              state.siswa.push({ id: generateUUID(), ...item, created_at: new Date().toISOString() });
+              state.siswa.push({ id: generatePreviewId('prev-s'), ...rec, created_at: new Date().toISOString() });
               added++;
             }
           }
-          showToast(`Import selesai: ${added} siswa baru, ${updated} diperbarui.`, 'success');
+          showToast(`Import selesai (Preview): ${added} siswa baru, ${updated} diperbarui.`, 'success');
           renderApp();
           return;
         }
 
-        const { error } = await supabase.from('pip_siswa').upsert(parsed, { onConflict: 'nisn' });
+        const { error } = await supabase.from('pip_siswa').upsert(records, { onConflict: 'nisn' });
         if (error) throw error;
-        showToast(`${parsed.length} data siswa berhasil diimpor ke database.`, 'success');
+        showToast(`${records.length} data siswa berhasil diimpor ke Supabase.`, 'success');
         await loadAllData();
       } catch (err) {
-        showToast('Gagal mengimpor Excel: ' + err.message, 'error');
+        showToast('Gagal mengimpor Excel siswa: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengunduh template Excel untuk import penerimaan PIP massal */
+    function downloadTemplatePenerimaanExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat. Periksa koneksi internet.', 'error');
+          return;
+        }
+        const siswaAktif = state.siswa.filter(s => s.status === 'Aktif');
+        const tglContoh = todayDMY();
+        const sampleRows = siswaAktif.length > 0
+          ? siswaAktif.slice(0, 5).map(s => ({
+              NISN: s.nisn || '',
+              'Nama Siswa': s.nama_siswa || '',
+              Kelas: s.kelas,
+              Nominal: Number(s.kelas) === 1 || Number(s.kelas) === 6 ? 225000 : 450000,
+              'Tanggal (DD/MM/YYYY)': tglContoh,
+              Keterangan: ''
+            }))
+          : [
+              {
+                NISN: '0154321001',
+                'Nama Siswa': 'Contoh Siswa Kelas 5',
+                Kelas: 5,
+                Nominal: 450000,
+                'Tanggal (DD/MM/YYYY)': tglContoh,
+                Keterangan: 'Pencairan PIP Tahap 1'
+              },
+              {
+                NISN: '0144321002',
+                'Nama Siswa': 'Contoh Siswa Kelas 6',
+                Kelas: 6,
+                Nominal: 225000,
+                'Tanggal (DD/MM/YYYY)': tglContoh,
+                Keterangan: 'Pencairan PIP Tahap 1'
+              }
+            ];
+        const ws = XLSX.utils.json_to_sheet(sampleRows);
+        ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 8 }, { wch: 14 }, { wch: 22 }, { wch: 30 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Template_Penerimaan_PIP');
+        XLSX.writeFile(wb, 'Template_Import_Penerimaan_PIP.xlsx');
+        showToast('Template Excel Penerimaan PIP (format DD/MM/YYYY) berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast('Gagal membuat template penerimaan: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengekspor seluruh riwayat penerimaan dana PIP (MASUK) ke Excel */
+    function exportPenerimaanExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat.', 'error');
+          return;
+        }
+        const listMasuk = state.transaksi
+          .filter(t => t.jenis === 'MASUK')
+          .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal) || new Date(b.created_at) - new Date(a.created_at));
+
+        if (listMasuk.length === 0) {
+          showToast('Belum ada data penerimaan PIP untuk diekspor.', 'warning');
+          return;
+        }
+
+        const siswaMap = new Map(state.siswa.map(s => [s.id, s]));
+        const tahapMap = new Map(state.tahap.map(t => [t.id, t]));
+
+        const rows = listMasuk.map((t, idx) => {
+          const s = siswaMap.get(t.siswa_id) || {};
+          const th = tahapMap.get(t.tahap_id) || {};
+          return {
+            No: idx + 1,
+            Tanggal: formatTanggalDMY(t.tanggal),
+            'Tahun Ajaran': t.tahun_ajaran || '',
+            'Gelombang / Tahap': th.nama_tahap || '-',
+            NISN: s.nisn || '-',
+            'Nama Siswa': s.nama_siswa || '-',
+            Kelas: t.kelas_saat_transaksi || s.kelas || '-',
+            'Nominal (Rp)': Number(t.nominal) || 0,
+            Keterangan: t.keterangan_penggunaan || '-',
+            'Penerima Kas': t.penerima_dana || '-'
+          };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Data_Penerimaan_PIP');
+        XLSX.writeFile(wb, `Data_Penerimaan_PIP_${todayISO()}.xlsx`);
+        showToast('Data penerimaan PIP berhasil diekspor ke Excel.', 'success');
+      } catch (err) {
+        showToast('Gagal mengekspor data penerimaan: ' + err.message, 'error');
+      }
+    }
+
+    /** Mengimpor penerimaan PIP massal dari Excel dengan pratinjau & pilihan tahap */
+    async function handleImportPenerimaanExcel(file) {
+      if (!file) return;
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel (SheetJS) belum termuat.', 'error');
+          return;
+        }
+        if (state.tahap.length === 0) {
+          showToast('Buat minimal 1 Gelombang / Tahap pencairan terlebih dahulu sebelum mengimpor Excel.', 'warning');
+          return;
+        }
+
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        if (!rawRows || rawRows.length === 0) {
+          showToast('File Excel kosong atau format kolom tidak sesuai.', 'warning');
+          return;
+        }
+
+        // Indeks siswa berdasarkan NISN (mendukung pencarian dengan/tanpa leading zero)
+        const siswaByNisn = new Map();
+        const siswaByNisnTrimZero = new Map();
+        for (const s of state.siswa) {
+          const clean = String(s.nisn || '').trim();
+          if (clean) {
+            siswaByNisn.set(clean, s);
+            siswaByNisnTrimZero.set(clean.replace(/^0+/, ''), s);
+          }
+        }
+
+        const parseExcelDate = (val) => {
+          if (!val) return '';
+          if (val instanceof Date && !isNaN(val)) {
+            const offset = val.getTimezoneOffset() * 60000;
+            return new Date(val.getTime() - offset).toISOString().split('T')[0];
+          }
+          if (typeof val === 'number' && val > 20000 && val < 80000) {
+            const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+            if (!isNaN(d)) return d.toISOString().split('T')[0];
+          }
+          const str = String(val).trim();
+          // Mendukung format Hari/Bulan/Tahun: DD/MM/YYYY, DD-MM-YYYY, atau DD.MM.YYYY
+          const dmy = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+          if (dmy) {
+            const dd = dmy[1].padStart(2, '0');
+            const mm = dmy[2].padStart(2, '0');
+            const yyyy = dmy[3];
+            const dayNum = parseInt(dd, 10);
+            const monthNum = parseInt(mm, 10);
+            if (monthNum >= 1 && monthNum <= 12 && dayNum >= 1 && dayNum <= 31) {
+              return `${yyyy}-${mm}-${dd}`;
+            }
+          }
+          // Tetap mendukung format YYYY-MM-DD / YYYY/MM/DD
+          const ymd = str.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+          if (ymd) {
+            const yyyy = ymd[1];
+            const mm = ymd[2].padStart(2, '0');
+            const dd = ymd[3].padStart(2, '0');
+            const dayNum = parseInt(dd, 10);
+            const monthNum = parseInt(mm, 10);
+            if (monthNum >= 1 && monthNum <= 12 && dayNum >= 1 && dayNum <= 31) {
+              return `${yyyy}-${mm}-${dd}`;
+            }
+          }
+          return '';
+        };
+
+        const validItems = [];
+        const skippedItems = [];
+
+        for (let i = 0; i < rawRows.length; i++) {
+          const r = rawRows[i];
+          const nisnRaw = String(r.NISN ?? r.nisn ?? '').trim();
+          const namaRef = String(r['Nama Siswa'] ?? r.nama_siswa ?? r.Nama ?? '').trim();
+          const nomRaw = String(r.Nominal ?? r.nominal ?? r['Nominal (Rp)'] ?? '').replace(/[^\d]/g, '');
+          const nominal = parseInt(nomRaw, 10) || 0;
+          const tglRow = parseExcelDate(r['Tanggal (DD/MM/YYYY)'] ?? r.Tanggal ?? r.tanggal);
+          const ketRow = String(r.Keterangan ?? r.keterangan ?? '').trim();
+
+          if (!nisnRaw && !namaRef) continue;
+
+          const siswa = siswaByNisn.get(nisnRaw) || siswaByNisnTrimZero.get(nisnRaw.replace(/^0+/, ''));
+          if (!siswa) {
+            skippedItems.push({ baris: i + 2, nisn: nisnRaw || '-', nama: namaRef || '-', alasan: 'NISN tidak terdaftar di Data Siswa' });
+            continue;
+          }
+          if (nominal <= 0) {
+            skippedItems.push({ baris: i + 2, nisn: nisnRaw, nama: siswa.nama_siswa, alasan: 'Nominal tidak valid (<= 0)' });
+            continue;
+          }
+          validItems.push({ siswa, nominal, tanggal: tglRow, keterangan: ketRow });
+        }
+
+        if (validItems.length === 0) {
+          showToast(`Tidak ada baris valid untuk diimpor (${skippedItems.length} baris dilewati karena NISN tidak cocok / nominal kosong).`, 'error');
+          return;
+        }
+
+        const selectedTahapInPage = document.getElementById('cair-tahap-id')?.value || state.tahap[0].id;
+        const selectedDateInPage = document.getElementById('cair-tanggal')?.value || todayISO();
+        const totalNominal = validItems.reduce((acc, item) => acc + item.nominal, 0);
+
+        openModal({
+          title: 'Konfirmasi Import Penerimaan PIP Massal',
+          maxWidth: 'max-w-lg',
+          contentHtml: `
+            <form id="form-confirm-import-penerimaan" class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div class="text-[11px] font-semibold text-emerald-700">Siswa Valid Siap Impor</div>
+                  <div class="text-lg font-extrabold text-emerald-800 tabular-nums">${validItems.length} Siswa</div>
+                </div>
+                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+                  <div class="text-[11px] font-semibold text-sky-700">Total Dana Masuk</div>
+                  <div class="text-lg font-extrabold text-sky-800 tabular-nums">${formatRupiah(totalNominal)}</div>
+                </div>
+              </div>
+
+              ${skippedItems.length > 0 ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <div class="font-bold mb-1">${skippedItems.length} baris dilewati (tidak akan disimpan):</div>
+                  <ul class="list-disc pl-4 space-y-0.5 max-h-24 overflow-y-auto">
+                    ${skippedItems.map(sk => `<li>Baris ${sk.baris} (${escapeHtml(sk.nisn)} - ${escapeHtml(sk.nama)}): ${escapeHtml(sk.alasan)}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Gelombang / Tahap Pencairan</label>
+                <select id="imp-cair-tahap" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                  ${state.tahap.map(t => `<option value="${t.id}" ${t.id === selectedTahapInPage ? 'selected' : ''}>${escapeHtml(t.nama_tahap)} (${t.tahun_anggaran})</option>`).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Default (Jika kolom Tanggal di Excel kosong)</label>
+                <input type="date" id="imp-cair-tanggal" required value="${selectedDateInPage}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs" />
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" id="imp-cair-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                  Simpan ${validItems.length} Penerimaan
+                </button>
+              </div>
+            </form>
+          `,
+          onMount: () => {
+            document.getElementById('imp-cair-cancel').addEventListener('click', closeModal);
+            document.getElementById('form-confirm-import-penerimaan').addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const tahapId = document.getElementById('imp-cair-tahap').value;
+              const defaultDate = document.getElementById('imp-cair-tanggal').value || todayISO();
+              const tahapObj = state.tahap.find(t => t.id === tahapId);
+
+              const records = validItems.map(item => ({
+                siswa_id: item.siswa.id,
+                tahap_id: tahapId,
+                tanggal: item.tanggal || defaultDate,
+                jenis: 'MASUK',
+                kategori: 'Pencairan PIP',
+                nominal: item.nominal,
+                keterangan_penggunaan: item.keterangan || `Pencairan ${tahapObj ? tahapObj.nama_tahap : 'PIP'}`,
+                penerima_dana: state.pengaturan.nama_pengelola || 'Pengelola PIP Sekolah',
+                kelas_saat_transaksi: item.siswa.kelas,
+                tahun_ajaran: state.pengaturan.tahun_ajaran_aktif || ''
+              }));
+
+              closeModal();
+              await insertTransaksiBulk(records);
+            });
+          }
+        });
+      } catch (err) {
+        showToast('Gagal membaca file Excel penerimaan: ' + err.message, 'error');
       }
     }
 
@@ -1903,9 +2226,23 @@
       const siswaAktif = state.siswa.filter(s => s.status === 'Aktif');
       return `
         <div class="space-y-6">
-          <div>
-            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Penerimaan PIP (Bertahap & Multi-Tahun)</h2>
-            <p class="text-xs md:text-sm text-slate-500">Buat gelombang pencairan baru dan catat dana masuk secara massal ke rekening masing-masing siswa.</p>
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Penerimaan PIP (Bertahap & Multi-Tahun)</h2>
+              <p class="text-xs md:text-sm text-slate-500">Buat gelombang pencairan baru dan catat dana masuk secara massal via checklist atau impor Excel.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i> Import Excel Penerima
+                <input type="file" id="input-import-penerimaan" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+              <button type="button" id="btn-template-penerimaan" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition flex items-center gap-1.5" title="Unduh Template Excel Penerimaan PIP">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Template
+              </button>
+              <button type="button" id="btn-export-penerimaan" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4 text-sky-600"></i> Export
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2952,6 +3289,15 @@
       if (inpImport) inpImport.addEventListener('change', (e) => { handleImportExcel(e.target.files[0]); e.target.value = ''; });
 
       // --- PENERIMAAN PAGE EVENTS ---
+      const btnTplPenerimaan = document.getElementById('btn-template-penerimaan');
+      if (btnTplPenerimaan) btnTplPenerimaan.addEventListener('click', downloadTemplatePenerimaanExcel);
+
+      const btnExpPenerimaan = document.getElementById('btn-export-penerimaan');
+      if (btnExpPenerimaan) btnExpPenerimaan.addEventListener('click', exportPenerimaanExcel);
+
+      const inpImportPenerimaan = document.getElementById('input-import-penerimaan');
+      if (inpImportPenerimaan) inpImportPenerimaan.addEventListener('change', (e) => { handleImportPenerimaanExcel(e.target.files[0]); e.target.value = ''; });
+
       const formTahap = document.getElementById('form-add-tahap');
       if (formTahap) {
         formTahap.addEventListener('submit', async (e) => {
